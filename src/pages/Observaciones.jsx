@@ -944,12 +944,6 @@ function ModalDetalleObservacion({ obs, sitiosMap = {}, gilatOptions = [], onClo
                 {obsLocal.estado_pronatel || '—'}
               </span>
             </div>
-            <div className="obs-meta-card">
-              <span className="obs-meta-label">F. Subsanación</span>
-              <span className="obs-meta-value" style={{ fontFamily: 'var(--font-mono)', color: obsLocal.fecha_subsanacion ? '#059669' : '#64748b' }}>
-                {obsLocal.fecha_subsanacion ? getPeruDateStr(obsLocal.fecha_subsanacion) : 'Sin fecha'}
-              </span>
-            </div>
           </div>
 
           {/* Cajas de Detalle y Acuerdos */}

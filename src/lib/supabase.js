@@ -44,16 +44,31 @@ export const supabaseExt = createClient(supabaseExtUrl || '', supabaseExtKey || 
   }
 })
 
-// Helper para detectar expiración de sesión y limpiar credenciales inválidas
-export function handleSupabaseAuthError(error) {
-  if (error && (error.message?.includes('JWT expired') || error.message?.includes('invalid claim') || error.code === '401')) {
-    console.warn('⚠️ Token de sesión expirado. Cerrando sesión limpia...')
+// Helper para detectar expiración de sesión, intentar refrescar y limpiar credenciales inválidas
+export async function handleSupabaseAuthError(error) {
+  if (error && (
+    error.message?.includes('JWT expired') ||
+    error.message?.includes('jwt expired') ||
+    error.message?.includes('invalid claim') ||
+    error.code === 'PGRST301' ||
+    error.code === '401'
+  )) {
+    console.warn('⚠️ Token de sesión expirado. Intentando refrescar sesión en segundo plano...')
+    try {
+      const { data, error: refErr } = await supabase.auth.refreshSession()
+      if (!refErr && data?.session) {
+        console.log('✅ Sesión refrescada exitosamente con nuevo token.')
+        return true
+      }
+    } catch {}
+
+    console.warn('⚠️ No se pudo refrescar la sesión. Cerrando sesión limpia y redirigiendo al login...')
     supabase.auth.signOut().finally(() => {
       if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
-        window.location.href = '/login'
+        window.location.href = '/login?expired=true'
       }
     })
-    return true
+    return false
   }
   return false
 }

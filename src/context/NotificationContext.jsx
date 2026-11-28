@@ -5,7 +5,6 @@ import { getCachedSitiosAsignados, ASIGNACIONES_BASE } from '../services/sitiosS
 import { DEFAULT_CUADRILLAS_CONFIG } from '../services/personalService'
 import { asegurarProgramacionSitio } from '../services/programacionService'
 import { registrarHistorialEstado, esRevisorGilat, esNombreGenerico } from '../services/auditoriaSyncService'
-import { registrarHistorialEstado, esRevisorGilat, esNombreGenerico, atribuirTecnicoYCuadrillaAObservacion } from '../services/auditoriaSyncService'
 import { resolveTecnicoAndCuadrilla, resolverNombreTecnico } from '../shared/reportesCore'
 import { formatPrimerNombrePrimerApellido } from '../utils/helpers'
 
@@ -531,7 +530,7 @@ export function NotificationProvider({ children }) {
     return 'unsupported'
   })
 
-  const { user, profile } = useAuth()
+  const { user, profile, isAdmin } = useAuth()
   const userId = user?.id || null
   const lastFetchTimeRef = useRef(0)
   const handledRealtimeEventsRef = useRef(new Map())
@@ -961,8 +960,8 @@ export function NotificationProvider({ children }) {
       setEnDocumentacion(docRows)
 
       // 3. Consultar últimos reportes automáticos despachados (Diario y Semanal)
-      // Optimización: Solo consultar al inicio o cuando el evento Realtime sea específico de reportes
-      const shouldFetchReportes = includeReportes || isFirstLoadRef.current
+      // Exclusivo para administradores
+      const shouldFetchReportes = Boolean(isAdmin) && (includeReportes || isFirstLoadRef.current)
       if (shouldFetchReportes) {
         const repItems = []
         try {

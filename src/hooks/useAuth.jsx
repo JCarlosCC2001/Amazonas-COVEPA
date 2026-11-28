@@ -275,21 +275,23 @@ export function AuthProvider({ children }) {
   const canEditProgramacion = Boolean(!isReadOnly && (isAdmin || isSupervisor || isCoordinador))
 
   // 5. Reglas de acceso a rutas:
-  // - asistente_calidad NO accede a '/reportes'
-  // - invitado NO accede a '/reportes' ni a '/kmz' (Centro de Descargas)
+  // - '/reportes' y '/kmz' son de acceso EXCLUSIVO para el Administrador (isAdmin).
+  // - Ningún otro rol (asistente_calidad, supervisor, coordinador, tecnico, invitado) tiene acceso ni visibilidad.
   const canAccessRoute = (path) => {
     if (!path) return true
     const cleanSegment = path.toLowerCase().replace(/^\//, '').split('?')[0].split('/')[0]
-    if (isAsistenteCalidad) {
-      if (cleanSegment === 'reportes') {
-        return false
-      }
+    
+    // Regla Estricta: Módulo de Reportes SOLO disponible para Administrador
+    if (cleanSegment === 'reportes' || cleanSegment === 'kmz') {
+      return Boolean(isAdmin)
     }
+
     if (isInvitado) {
-      if (cleanSegment === 'reportes' || cleanSegment === 'kmz') {
+      if (cleanSegment === 'kmz') {
         return false
       }
     }
+
     return true
   }
 

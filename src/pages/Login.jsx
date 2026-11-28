@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 
@@ -10,6 +10,15 @@ export default function Login() {
   const [showPass, setShowPass] = useState(false)
   const { signIn } = useAuth()
   const navigate = useNavigate()
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search)
+      if (params.get('expired') === 'true') {
+        setError('Tu sesión ha expirado por inactividad. Por favor, ingresa tus credenciales nuevamente.')
+      }
+    }
+  }, [])
 
   const handleSubmit = async (e) => {
     e.preventDefault()

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
+import { supabase, handleSupabaseAuthError } from '../lib/supabase'
 import {
   Search, Filter, RefreshCw, SlidersHorizontal, X, Eye, ChevronLeft,
   ChevronRight, ClipboardList, AlertCircle, CheckCircle2,
@@ -1533,6 +1533,12 @@ export default function Observaciones() {
     try {
       const k = await fetchObservacionesKPIs(proyecto)
       setKpis(k)
+    } catch (err) {
+      if (err.message && (err.message.includes('JWT expired') || err.message.includes('jwt expired'))) {
+        handleSupabaseAuthError(err)
+        return
+      }
+      console.warn('Error al cargar KPIs de observaciones:', err)
     } finally {
       setLoadingKpis(false)
     }
@@ -1570,6 +1576,12 @@ export default function Observaciones() {
         }
       }
     } catch (err) {
+      if (err.message && (err.message.includes('JWT expired') || err.message.includes('jwt expired'))) {
+        handleSupabaseAuthError(err).then(refreshed => {
+          if (refreshed) loadData(false)
+        })
+        return
+      }
       setError(err.message)
     } finally {
       setLoading(false)
@@ -1583,6 +1595,10 @@ export default function Observaciones() {
       const resumen = await fetchResumenPorSitio(filtrosActivos)
       setGruposData(resumen)
     } catch(err) {
+      if (err.message && (err.message.includes('JWT expired') || err.message.includes('jwt expired'))) {
+        handleSupabaseAuthError(err)
+        return
+      }
       setError(err.message)
     } finally {
       setLoadingAgrupada(false)

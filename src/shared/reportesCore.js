@@ -79,7 +79,22 @@ export const ID_PERSONAL_POR_TECNICO = {
   'Cristian Isla': 'eebf3b9e-4923-47ce-9eee-8e9af86c9fea',
   'Carlos Condor': '8359c281-33ce-423e-9823-0e9e09663889',
   'Jhon Miler Herrera': '45cc3a1b-75f9-447f-af68-efec878d0abf',
-  'Milton Alamo': 'f3b135e9-0446-4f88-8bbd-bdae257c1f15'
+  'Jhon Miler Herrera Molocho': '45cc3a1b-75f9-447f-af68-efec878d0abf',
+  'Milton Alamo': 'f3b135e9-0446-4f88-8bbd-bdae257c1f15',
+  'Milton Yomar Alamo Chapoñan': 'f3b135e9-0446-4f88-8bbd-bdae257c1f15',
+  'Eiler Rolan Rojas Terrones': 'a4295a11-646e-44ca-a855-abeac12cfaaa',
+  'Rolan Rojas Terrones': 'a4295a11-646e-44ca-a855-abeac12cfaaa',
+  'Elio Chavez': '0469c1c5-8900-462e-9712-2ca4c0a0ad0b',
+  'Jhonatan Rios': 'ef2433d5-67e5-4c81-80a6-ae0c808e3224',
+  'Ronal Ninamaque': '06aef94f-cf84-438f-b6c5-f60658e70ba3',
+  'Ronald Ninamaque': '06aef94f-cf84-438f-b6c5-f60658e70ba3',
+  'Ciro Fernandez': '9ba60440-e8bf-45a4-b936-b4adb6b67632',
+  'Andre Rodriguez': '2ff9cada-c9da-442e-bbfd-d6a2d148b7ff',
+  'Higinio Ventocilla': '1878517b-e5b6-4d29-8748-59c183b3c5a7',
+  'Jhonatan Vilcas': 'ba901617-8c7b-4894-b5db-401c41582c02',
+  'Kevin Quispe': '2280822c-7fd6-4e2f-89a0-ff01ba4c296a',
+  'Manuel Ventocilla': 'bd4cb573-d087-45ed-b0db-274333718a24',
+  'Pedro Yurivilca': '6a7e0e18-b6b2-4120-8ee7-e355717c76b1'
 }
 
 export const TECNICO_POR_ID_PERSONAL = {
@@ -98,7 +113,18 @@ export const TECNICO_POR_ID_PERSONAL = {
   'eebf3b9e-4923-47ce-9eee-8e9af86c9fea': 'Cristian Isla',
   '8359c281-33ce-423e-9823-0e9e09663889': 'Carlos Condor',
   '45cc3a1b-75f9-447f-af68-efec878d0abf': 'Jhon Miler Herrera',
-  'f3b135e9-0446-4f88-8bbd-bdae257c1f15': 'Milton Alamo'
+  'f3b135e9-0446-4f88-8bbd-bdae257c1f15': 'Milton Alamo',
+  'a4295a11-646e-44ca-a855-abeac12cfaaa': 'Rolan Rojas',
+  '0469c1c5-8900-462e-9712-2ca4c0a0ad0b': 'Elio Chavez',
+  'ef2433d5-67e5-4c81-80a6-ae0c808e3224': 'Jhonatan Rios',
+  '06aef94f-cf84-438f-b6c5-f60658e70ba3': 'Ronal Ninamaque',
+  '9ba60440-e8bf-45a4-b936-b4adb6b67632': 'Ciro Fernandez',
+  '2ff9cada-c9da-442e-bbfd-d6a2d148b7ff': 'Andre Rodriguez',
+  '1878517b-e5b6-4d29-8748-59c183b3c5a7': 'Higinio Ventocilla',
+  'ba901617-8c7b-4894-b5db-401c41582c02': 'Jhonatan Vilcas',
+  '2280822c-7fd6-4e2f-89a0-ff01ba4c296a': 'Kevin Quispe',
+  'bd4cb573-d087-45ed-b0db-274333718a24': 'Manuel Ventocilla',
+  '6a7e0e18-b6b2-4120-8ee7-e355717c76b1': 'Pedro Yurivilca'
 }
 
 export function resolverIdPersonalTecnico(valor) {

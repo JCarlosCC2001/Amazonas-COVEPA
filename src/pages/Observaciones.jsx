@@ -1053,45 +1053,44 @@ function SitioAcordeon({ sitio, stats, filtros, sitioInfo, onSelectObs, gilatOpt
   const [errorObs, setErrorObs] = useState(null)
 
   const localidad = sitioInfo?.localidad || sitioInfo?.nombre_nodo || ''
+  const reqSeqRef = useRef(0)
+  const filtrosSitioKey = JSON.stringify(filtros || {})
 
   const loadSitioObs = async () => {
+    const reqId = ++reqSeqRef.current
     setLoadingObs(true)
     setErrorObs(null)
     try {
       const data = await fetchObservacionesPorSitio(sitio, filtros)
+      if (reqId !== reqSeqRef.current) return
       setObsData(Array.isArray(data) ? data : [])
     } catch (err) {
+      if (reqId !== reqSeqRef.current) return
       setErrorObs(err.message)
     } finally {
-      setLoadingObs(false)
+      if (reqId === reqSeqRef.current) setLoadingObs(false)
     }
   }
 
-  // Auto-abrir y cargar si defaultOpen es true
+  // Auto-abrir si defaultOpen es true (la carga la realiza el efecto de abajo)
   useEffect(() => {
-    if (defaultOpen) {
-      setIsOpen(true)
-      if (obsData === null) {
-        loadSitioObs()
-      }
-    }
+    if (defaultOpen) setIsOpen(true)
   }, [defaultOpen])
 
   const handleToggle = () => {
-    if (!isOpen && obsData === null) {
-      loadSitioObs()
-    }
     setIsOpen(prev => !prev)
   }
 
-  // Refrescar observaciones si el acordeón está abierto y cambian los filtros
+  // Cargar/refrescar observaciones cuando el acordeón se abre o cambia cualquier filtro activo
   useEffect(() => {
     if (isOpen) {
       loadSitioObs()
     } else {
+      reqSeqRef.current++
       setObsData(null)
     }
-  }, [isOpen, filtros.search, filtros.protocolo, filtros.estadoCovepa, filtros.idSitio])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, filtrosSitioKey])
 
   return (
     <div className={`agrupada-card ${isOpen ? 'open' : ''}`}>
@@ -1342,8 +1341,21 @@ export default function Observaciones() {
   const [cuadrilla, setCuadrilla] = useState('')
   const [filtroDemora, setFiltroDemora] = useState('')
   const [proyecto, setProyecto] = useState('todos') // 'todos' | 'original' | 'ampliacion'
-  const [page, setPage] = useState(1)
+  // Página ligada a la "firma" de filtros activos: si cambian los filtros, la página vuelve a 1 automáticamente
+  const [pageState, setPageState] = useState({ key: '', page: 1 })
+  const filtrosKeyRef = useRef('')
+  const setPage = useCallback((p) => {
+    setPageState(prev => {
+      const cur = prev.key === filtrosKeyRef.current ? prev.page : 1
+      const next = typeof p === 'function' ? p(cur) : p
+      return { key: filtrosKeyRef.current, page: Math.max(1, Number(next) || 1) }
+    })
+  }, [])
   const pageSize = 20
+  // Control de concurrencia: solo la respuesta de la última consulta lanzada puede pintar la tabla
+  const loadSeqRef = useRef(0)
+  const agrupadaSeqRef = useRef(0)
+  const pendingOpenRef = useRef(initialSearch || '')
 
   // Ordenamiento interactivo por cabeceras de columna (por defecto: de la más reciente a la más antigua)
   const [sortField, setSortField] = useState('fecha')
@@ -1460,6 +1472,7 @@ export default function Observaciones() {
       setSearch(q)
       setSearchInputVal(q)
       setVista('tabla')
+      pendingOpenRef.current = q
     }
     if (est !== null && est !== undefined && est !== '') {
       setEstadoCovepa(est)
@@ -1469,9 +1482,16 @@ export default function Observaciones() {
 
   const siteIdsForCuadrilla = useMemo(() => {
     if (!cuadrilla) return null
-    return Object.values(sitiosMap)
-      .filter(s => (s.cuadrilla || s.grupo || '').replace(/GRUPO/gi, 'CUADRILLA') === cuadrilla)
-      .map(s => s.id_site)
+    const normCuad = (v) => String(v || '').toUpperCase().replace(/GRUPO/g, 'CUADRILLA').trim()
+    const target = normCuad(cuadrilla)
+    const ids = new Set()
+    const fuente = Object.keys(sitiosMap || {}).length > 0
+      ? Object.values(sitiosMap)
+      : (ASIGNACIONES_BASE || []) // Respaldo mientras la BD externa aún no ha cargado
+    fuente.forEach(s => {
+      if (s?.id_site && normCuad(s.cuadrilla || s.grupo) === target) ids.add(s.id_site)
+    })
+    return Array.from(ids).sort()
   }, [cuadrilla, sitiosMap])
 
   const sitiosFiltradosPorProyecto = useMemo(() => {
@@ -1522,6 +1542,11 @@ export default function Observaciones() {
     proyecto
   }), [search, protocolo, estadoCovepa, idSitio, siteIdsForCuadrilla, searchSitios, filtroDemora, proyecto])
 
+  // Firma estable de los filtros: evita recargas por referencias nuevas con el mismo contenido
+  const filtrosKey = useMemo(() => JSON.stringify(filtrosActivos), [filtrosActivos])
+  filtrosKeyRef.current = filtrosKey
+  const page = pageState.key === filtrosKey ? pageState.page : 1
+
   const loadKpis = useCallback(async () => {
     setLoadingKpis(true)
     try {
@@ -1543,59 +1568,64 @@ export default function Observaciones() {
     loadKpis()
   }, [loadKpis])
 
-  // Carga de datos
-  const loadData = useCallback(async (resetPage = false) => {
-    const currentPage = resetPage ? 1 : page
-    if (resetPage) setPage(1)
+  // Carga de datos (tabla paginada) con descarte de respuestas obsoletas
+  const loadData = useCallback(async () => {
+    const reqId = ++loadSeqRef.current
     setLoading(true)
     setError(null)
     try {
       const result = await fetchObservaciones({
         ...filtrosActivos,
-        page: currentPage,
+        page,
         pageSize,
         sortBy: sortField,
         sortOrder: sortDirection
       })
+      if (reqId !== loadSeqRef.current) return // Llegó una consulta más reciente: ignorar esta respuesta
       setObservaciones(result.data)
       setTotalCount(result.count)
 
-      // Si viene una observación específica por URL (desde notificación o enlace directo), abrir su modal directamente
-      const targetQuery = searchParams.get('search')
+      // Si viene una observación específica por URL (desde notificación o enlace directo), abrir su modal una sola vez
+      const targetQuery = pendingOpenRef.current
       if (targetQuery && result.data && result.data.length > 0) {
         const cleanTarget = targetQuery.trim().toLowerCase()
         const match = result.data.find(o => (o.id_obs || '').toLowerCase() === cleanTarget) || (result.data.length === 1 ? result.data[0] : null)
         if (match) {
           setSelectedObs(match)
         }
+        pendingOpenRef.current = ''
       }
     } catch (err) {
+      if (reqId !== loadSeqRef.current) return
       if (err.message && (err.message.includes('JWT expired') || err.message.includes('jwt expired'))) {
         handleSupabaseAuthError(err).then(refreshed => {
-          if (refreshed) loadData(false)
+          if (refreshed) loadData()
         })
         return
       }
       setError(err.message)
     } finally {
-      setLoading(false)
+      if (reqId === loadSeqRef.current) setLoading(false)
     }
-  }, [filtrosActivos, page, pageSize, sortField, sortDirection, searchParams])
+  }, [filtrosActivos, page, pageSize, sortField, sortDirection])
 
   const loadAgrupada = useCallback(async () => {
     if (vista !== 'agrupada') return
+    const reqId = ++agrupadaSeqRef.current
     setLoadingAgrupada(true)
     try {
       const resumen = await fetchResumenPorSitio(filtrosActivos)
+      if (reqId !== agrupadaSeqRef.current) return
       setGruposData(resumen)
     } catch(err) {
+      if (reqId !== agrupadaSeqRef.current) return
       if (err.message && (err.message.includes('JWT expired') || err.message.includes('jwt expired'))) {
         handleSupabaseAuthError(err)
         return
       }
       setError(err.message)
     } finally {
-      setLoadingAgrupada(false)
+      if (reqId === agrupadaSeqRef.current) setLoadingAgrupada(false)
     }
   }, [vista, filtrosActivos])
 
@@ -1615,14 +1645,16 @@ export default function Observaciones() {
     ])
   }, [loadKpis])
 
+  // Una sola fuente de recarga para la tabla: cualquier cambio de filtros (incluye proyecto, cuadrilla y
+  // búsqueda por localidad), página u ordenamiento dispara exactamente una consulta.
   useEffect(() => {
-    if (vista === 'tabla') {
-      loadData(true)
-    }
-  }, [vista, search, protocolo, estadoCovepa, idSitio, cuadrilla, filtroDemora])
-  useEffect(() => { if (vista === 'tabla' && page > 1) loadData() }, [page])
-  useEffect(() => { if (vista === 'tabla') loadData(false) }, [sortField, sortDirection])
-  useEffect(() => { loadAgrupada() }, [vista, search, protocolo, estadoCovepa, idSitio, cuadrilla, filtroDemora, proyecto, searchSitios])
+    if (vista === 'tabla') loadData()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vista, filtrosKey, page, sortField, sortDirection])
+  useEffect(() => {
+    loadAgrupada()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vista, filtrosKey])
 
   const handleSearchChange = (val) => {
     setSearchInputVal(val)

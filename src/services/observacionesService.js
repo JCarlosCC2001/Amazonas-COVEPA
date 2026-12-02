@@ -110,8 +110,11 @@ function applyQueryFilters(query, {
     }
   }
   if (idSitio)        query = query.eq('id_sitio', idSitio)
-  if (idSitios && Array.isArray(idSitios) && idSitios.length > 0) {
-    query = query.in('id_sitio', idSitios)
+  if (Array.isArray(idSitios)) {
+    // Filtro por cuadrilla: si la cuadrilla no tiene sitios asignados, no debe devolver todo el universo
+    query = idSitios.length > 0
+      ? query.in('id_sitio', idSitios)
+      : query.eq('id_sitio', '__SIN_SITIOS__')
   }
   if (filtroDemora === 'CON_DEMORA') {
     query = query.not('justificacion_demora', 'is', null).neq('justificacion_demora', '')

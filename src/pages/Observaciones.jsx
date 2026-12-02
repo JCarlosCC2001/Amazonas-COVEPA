@@ -84,7 +84,7 @@ function ModalDetalleObservacion({ obs, sitiosMap = {}, gilatOptions = [], onClo
     let mounted = true
     fetchPersonal().then(list => {
       if (mounted) setPersonalList(list || [])
-    }).catch(() => {})
+    }).catch(() => { })
     return () => { mounted = false }
   }, [])
   const isDirtyCommentRef = useRef(false)
@@ -800,85 +800,85 @@ function ModalDetalleObservacion({ obs, sitiosMap = {}, gilatOptions = [], onClo
                   </div>
                 </div>
 
-              {/* Selectores con máscara de tiempo (HH:MM) */}
-              <div className="time-cluster-grid">
-                <TimeMaskInput
-                  label="⏱️ Tiempo Real de Ejecución:"
-                  value={realTimeVal}
-                  placeholder="00:00"
-                  disabled={!canEditDemoras}
-                  title="Tiempo neto/real trabajado en la subsanación (HH:MM)"
-                  onChange={(val) => {
-                    if (!canEditDemoras) return
-                    setRealTimeVal(val)
-                    isDirtyTimeRef.current = true
-                  }}
-                  onBlur={canEditDemoras ? saveTimeNow : undefined}
-                />
-                <TimeMaskInput
-                  label="⏳ Tiempo de Ejecución con Demoras:"
-                  value={delayTimeVal}
-                  placeholder="00:00"
-                  variant="warning"
-                  disabled={!canEditDemoras}
-                  title="Tiempo total considerando demoras o incidentes (HH:MM)"
-                  onChange={(val) => {
-                    if (!canEditDemoras) return
-                    setDelayTimeVal(val)
-                    isDirtyTimeRef.current = true
-                  }}
-                  onBlur={canEditDemoras ? saveTimeNow : undefined}
-                />
-              </div>
-
-              {diffInfo && (
-                <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '0.45rem' }}>
-                  {diffInfo.hasDelay && (
-                    <span className="time-diff-badge delay">
-                      ⚠️ Retraso neto: +{diffInfo.formatted} ({diffInfo.diffMins} min adicionales)
-                    </span>
-                  )}
-                  {diffInfo.isEqual && (
-                    <span className="time-diff-badge ontime">
-                      ✓ Ejecutado dentro del plazo regular estimado
-                    </span>
-                  )}
-                  {diffInfo.isFaster && (
-                    <span className="time-diff-badge faster">
-                      ⚡ Finalizado {diffInfo.formatted} antes del tiempo estimado
-                    </span>
-                  )}
+                {/* Selectores con máscara de tiempo (HH:MM) */}
+                <div className="time-cluster-grid">
+                  <TimeMaskInput
+                    label="⏱️ Tiempo Real de Ejecución:"
+                    value={realTimeVal}
+                    placeholder="00:00"
+                    disabled={!canEditDemoras}
+                    title="Tiempo neto/real trabajado en la subsanación (HH:MM)"
+                    onChange={(val) => {
+                      if (!canEditDemoras) return
+                      setRealTimeVal(val)
+                      isDirtyTimeRef.current = true
+                    }}
+                    onBlur={canEditDemoras ? saveTimeNow : undefined}
+                  />
+                  <TimeMaskInput
+                    label="⏳ Tiempo de Ejecución con Demoras:"
+                    value={delayTimeVal}
+                    placeholder="00:00"
+                    variant="warning"
+                    disabled={!canEditDemoras}
+                    title="Tiempo total considerando demoras o incidentes (HH:MM)"
+                    onChange={(val) => {
+                      if (!canEditDemoras) return
+                      setDelayTimeVal(val)
+                      isDirtyTimeRef.current = true
+                    }}
+                    onBlur={canEditDemoras ? saveTimeNow : undefined}
+                  />
                 </div>
-              )}
 
-              <textarea
-                value={delayVal}
-                readOnly={!canEditDemoras}
-                onChange={canEditDemoras ? handleDelayChange : undefined}
-                onBlur={canEditDemoras ? handleBlurDelay : undefined}
-                placeholder={!canEditDemoras ? 'Sin justificación de demora registrada.' : 'Si esta observación tomó más tiempo del debido o tuvo incidentes, redacta aquí el sustento técnico (dejar vacío si no hubo problemas de demora)...'}
-                className="covepa-comment-textarea"
-                rows={2}
-                style={{ borderColor: '#fde68a', background: !canEditDemoras ? '#fafafa' : undefined, cursor: !canEditDemoras ? 'default' : undefined }}
-              />
-              {obsLocal?.fecha_registro_demora && (
-                <div style={{ marginTop: '0.35rem', display: 'flex', alignItems: 'center', gap: '4px', fontSize: 'var(--text-xs)', color: '#b45309' }}>
-                  <Calendar size={11} color="#b45309" />
-                  <span>Demora registrada: {getPeruDateStr(obsLocal.fecha_registro_demora)}</span>
-                </div>
-              )}
-              <div style={{ fontSize: 'var(--text-meta)', marginTop: '0.35rem', color: '#78716c' }}>
-                {delayVal && delayVal.trim() ? (
-                  <span style={{ color: '#b45309', fontWeight: 'var(--fw-medium)' }}>
-                    ⚠️ Incidente registrado: observación con retraso justificado
-                  </span>
-                ) : (
-                  <span style={{ color: '#059669', fontWeight: 'var(--fw-medium)' }}>
-                    ✓ Sin incidentes de demora (subsanación en plazo regular)
-                  </span>
+                {diffInfo && (
+                  <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '0.45rem' }}>
+                    {diffInfo.hasDelay && (
+                      <span className="time-diff-badge delay">
+                        ⚠️ Retraso neto: +{diffInfo.formatted} ({diffInfo.diffMins} min adicionales)
+                      </span>
+                    )}
+                    {diffInfo.isEqual && (
+                      <span className="time-diff-badge ontime">
+                        ✓ Ejecutado dentro del plazo regular estimado
+                      </span>
+                    )}
+                    {diffInfo.isFaster && (
+                      <span className="time-diff-badge faster">
+                        ⚡ Finalizado {diffInfo.formatted} antes del tiempo estimado
+                      </span>
+                    )}
+                  </div>
                 )}
+
+                <textarea
+                  value={delayVal}
+                  readOnly={!canEditDemoras}
+                  onChange={canEditDemoras ? handleDelayChange : undefined}
+                  onBlur={canEditDemoras ? handleBlurDelay : undefined}
+                  placeholder={!canEditDemoras ? 'Sin justificación de demora registrada.' : 'Si esta observación tomó más tiempo del debido o tuvo incidentes, redacta aquí el sustento técnico (dejar vacío si no hubo problemas de demora)...'}
+                  className="covepa-comment-textarea"
+                  rows={2}
+                  style={{ borderColor: '#fde68a', background: !canEditDemoras ? '#fafafa' : undefined, cursor: !canEditDemoras ? 'default' : undefined }}
+                />
+                {obsLocal?.fecha_registro_demora && (
+                  <div style={{ marginTop: '0.35rem', display: 'flex', alignItems: 'center', gap: '4px', fontSize: 'var(--text-xs)', color: '#b45309' }}>
+                    <Calendar size={11} color="#b45309" />
+                    <span>Demora registrada: {getPeruDateStr(obsLocal.fecha_registro_demora)}</span>
+                  </div>
+                )}
+                <div style={{ fontSize: 'var(--text-meta)', marginTop: '0.35rem', color: '#78716c' }}>
+                  {delayVal && delayVal.trim() ? (
+                    <span style={{ color: '#b45309', fontWeight: 'var(--fw-medium)' }}>
+                      ⚠️ Incidente registrado: observación con retraso justificado
+                    </span>
+                  ) : (
+                    <span style={{ color: '#059669', fontWeight: 'var(--fw-medium)' }}>
+                      ✓ Sin incidentes de demora (subsanación en plazo regular)
+                    </span>
+                  )}
+                </div>
               </div>
-            </div>
             )}
           </div>
 
@@ -1097,7 +1097,7 @@ function SitioAcordeon({ sitio, stats, filtros, sitioInfo, onSelectObs, gilatOpt
       {/* Cabecera clickeable responsiva */}
       <button className="agrupada-card-header" onClick={handleToggle} type="button">
         <div className="agrupada-site-info">
-          <div className="agrupada-site-icon"><MapPin size={16}/></div>
+          <div className="agrupada-site-icon"><MapPin size={16} /></div>
           <div className="agrupada-site-headings">
             <div className="agrupada-site-title-line">
               <span className="agrupada-site-code">{sitio}</span>
@@ -1127,8 +1127,8 @@ function SitioAcordeon({ sitio, stats, filtros, sitioInfo, onSelectObs, gilatOpt
         <div className="agrupada-site-meta">
           <span className="agrupada-total-pill">{stats.total} total</span>
           {loadingObs
-            ? <Loader2 size={16} className="spinning" style={{color:'var(--primary-light)'}}/>
-            : isOpen ? <ChevronUp size={18}/> : <ChevronDown size={18}/>}
+            ? <Loader2 size={16} className="spinning" style={{ color: 'var(--primary-light)' }} />
+            : isOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
         </div>
       </button>
 
@@ -1137,12 +1137,12 @@ function SitioAcordeon({ sitio, stats, filtros, sitioInfo, onSelectObs, gilatOpt
         <div className="agrupada-obs-list" style={{ padding: 0 }}>
           {loadingObs || obsData === null ? (
             <div className="agrupada-loading-row" style={{ padding: '1.5rem', textAlign: 'center' }}>
-              <Loader2 size={16} className="spinning"/>
+              <Loader2 size={16} className="spinning" />
               <span>Cargando observaciones de {sitio}{localidad ? ` (${localidad})` : ''}...</span>
             </div>
           ) : errorObs ? (
             <div className="agrupada-loading-row" style={{ color: '#dc2626', padding: '1.25rem' }}>
-              <AlertCircle size={15}/> {errorObs}
+              <AlertCircle size={15} /> {errorObs}
             </div>
           ) : !obsData || obsData.length === 0 ? (
             <div className="agrupada-loading-row" style={{ color: 'var(--text-muted)', padding: '1.5rem' }}>
@@ -1261,13 +1261,13 @@ function GrupadaView({ resumen, loading, filtros, sitiosMap = {}, onSelectObs, g
 
   if (loading) return (
     <div className="table-loading-state" style={{ background: '#ffffff', borderRadius: '16px', border: '1px solid var(--border)', padding: '3.5rem 1.5rem', textAlign: 'center', width: '100%', boxSizing: 'border-box' }}>
-      <div className="loader-spinner"/>
+      <div className="loader-spinner" />
       <p>Cargando observaciones agrupadas por sitio...</p>
     </div>
   )
   if (sitios.length === 0) return (
     <div className="table-empty-state" style={{ background: '#ffffff', borderRadius: '16px', border: '1px solid var(--border)', padding: '3.5rem 1.5rem', textAlign: 'center', width: '100%', boxSizing: 'border-box' }}>
-      <ClipboardList size={48} opacity={0.3}/>
+      <ClipboardList size={48} opacity={0.3} />
       <h3>Sin resultados</h3>
       <p>Ningún sitio tiene observaciones con los filtros aplicados.</p>
     </div>
@@ -1313,7 +1313,13 @@ export default function Observaciones() {
   const [exporting, setExporting] = useState(false)
   const [selectedObs, setSelectedObs] = useState(null)
   const [gruposData, setGruposData] = useState({})
-  const [sitiosMap, setSitiosMap] = useState({})
+  const [sitiosMap, setSitiosMap] = useState(() => {
+    const init = {}
+    for (const s of (ASIGNACIONES_BASE || [])) {
+      if (s?.id_site) init[s.id_site] = s
+    }
+    return init
+  })
   const [tecnicos, setTecnicos] = useState([])
   const [showMetricsMobile, setShowMetricsMobile] = useState(true)
 
@@ -1383,15 +1389,15 @@ export default function Observaciones() {
           await notificarPaseEnRevision(res)
         }
         await Promise.all([
-          loadKpis(),
-          loadData(true),
+          loadKpis(true),
+          loadData(),
           vista === 'agrupada' ? loadAgrupada() : Promise.resolve()
         ])
       } else {
         if (notificarPaseEnRevision) {
           await notificarPaseEnRevision({ count: 0, items: [], codes: [] })
         }
-        await loadKpis()
+        await loadKpis(true)
       }
     } catch (err) {
       console.error('[BATCH-REVISION] Error al pasar observaciones a En Revisión:', err)
@@ -1495,15 +1501,18 @@ export default function Observaciones() {
   }, [cuadrilla, sitiosMap])
 
   const sitiosFiltradosPorProyecto = useMemo(() => {
-    const all = filtros.sitios || []
+    let all = filtros.sitios || []
     if (proyecto === 'ampliacion') {
-      return all.filter(s => String(s).toUpperCase().startsWith('AMEX'))
+      all = all.filter(s => String(s).toUpperCase().startsWith('AMEX'))
+    } else if (proyecto === 'original') {
+      all = all.filter(s => !String(s).toUpperCase().startsWith('AMEX'))
     }
-    if (proyecto === 'original') {
-      return all.filter(s => !String(s).toUpperCase().startsWith('AMEX'))
+    if (Array.isArray(siteIdsForCuadrilla)) {
+      const cuadSet = new Set(siteIdsForCuadrilla)
+      all = all.filter(s => cuadSet.has(s))
     }
     return all
-  }, [filtros.sitios, proyecto])
+  }, [filtros.sitios, proyecto, siteIdsForCuadrilla])
 
   // Resolver sitios que coincidan con la búsqueda por código, localidad o nombre de nodo
   const searchSitios = useMemo(() => {
@@ -1528,8 +1537,22 @@ export default function Observaciones() {
         matches.add(s.id_site)
       }
     })
-    return Array.from(matches)
+    return Array.from(matches).sort()
   }, [search, sitiosMap])
+
+  // Resolver IDs de técnicos que coincidan con el texto buscado
+  const searchTecnicos = useMemo(() => {
+    if (!search || !search.trim()) return []
+    const clean = search.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    if (clean.length < 2) return []
+    const ids = new Set()
+    ;(tecnicos || []).forEach(t => {
+      const full = String(t?.nombre_completo || `${t?.nombres || ''} ${t?.apellidos || ''}`).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      const tid = t?.id_personal || t?.id
+      if (tid && full.includes(clean)) ids.add(String(tid))
+    })
+    return Array.from(ids).sort()
+  }, [search, tecnicos])
 
   const filtrosActivos = useMemo(() => ({
     search,
@@ -1538,19 +1561,20 @@ export default function Observaciones() {
     idSitio,
     idSitios: siteIdsForCuadrilla,
     searchSitios,
+    searchTecnicos,
     filtroDemora,
     proyecto
-  }), [search, protocolo, estadoCovepa, idSitio, siteIdsForCuadrilla, searchSitios, filtroDemora, proyecto])
+  }), [search, protocolo, estadoCovepa, idSitio, siteIdsForCuadrilla, searchSitios, searchTecnicos, filtroDemora, proyecto])
 
   // Firma estable de los filtros: evita recargas por referencias nuevas con el mismo contenido
   const filtrosKey = useMemo(() => JSON.stringify(filtrosActivos), [filtrosActivos])
   filtrosKeyRef.current = filtrosKey
   const page = pageState.key === filtrosKey ? pageState.page : 1
 
-  const loadKpis = useCallback(async () => {
+  const loadKpis = useCallback(async (forceRefresh = false) => {
     setLoadingKpis(true)
     try {
-      const k = await fetchObservacionesKPIs(proyecto)
+      const k = await fetchObservacionesKPIs(proyecto, Boolean(forceRefresh))
       setKpis(k)
     } catch (err) {
       if (err.message && (err.message.includes('JWT expired') || err.message.includes('jwt expired'))) {
@@ -1617,7 +1641,7 @@ export default function Observaciones() {
       const resumen = await fetchResumenPorSitio(filtrosActivos)
       if (reqId !== agrupadaSeqRef.current) return
       setGruposData(resumen)
-    } catch(err) {
+    } catch (err) {
       if (reqId !== agrupadaSeqRef.current) return
       if (err.message && (err.message.includes('JWT expired') || err.message.includes('jwt expired'))) {
         handleSupabaseAuthError(err)
@@ -1633,15 +1657,18 @@ export default function Observaciones() {
   useEffect(() => {
     Promise.all([
       loadKpis(),
-      fetchFiltrosObservaciones().then(setFiltros).catch(() => {}),
+      fetchFiltrosObservaciones().then(setFiltros).catch(() => { }),
       getCachedSitiosAsignados().then(list => {
-        const map = {}
-        for (const s of (list || [])) {
-          map[s.id_site] = s
-        }
-        setSitiosMap(map)
-      }).catch(() => {}),
-      getPersonalActivo().then(list => setTecnicos(list || [])).catch(() => {})
+        if (!Array.isArray(list) || list.length === 0) return
+        setSitiosMap(prev => {
+          const map = { ...prev }
+          for (const s of list) {
+            if (s?.id_site) map[s.id_site] = { ...(prev[s.id_site] || {}), ...s }
+          }
+          return map
+        })
+      }).catch(() => { }),
+      getPersonalActivo().then(list => setTecnicos(list || [])).catch(() => { })
     ])
   }, [loadKpis])
 
@@ -1673,13 +1700,14 @@ export default function Observaciones() {
     setIdSitio('')
     setCuadrilla('')
     setFiltroDemora('')
+    setProyecto('todos')
     setPage(1)
     if (searchParams.get('search') || searchParams.get('estado')) {
       setSearchParams({}, { replace: true })
     }
   }
 
-  const hasActiveFilters = Boolean(search || protocolo || estadoCovepa || idSitio || cuadrilla || filtroDemora)
+  const hasActiveFilters = Boolean(search || protocolo || estadoCovepa || idSitio || cuadrilla || filtroDemora || proyecto !== 'todos')
 
   const handleExport = async () => {
     setExporting(true)
@@ -1723,83 +1751,49 @@ export default function Observaciones() {
   const handleObsSaved = (updated) => {
     setObservaciones(prev => prev.map(o => o.id_obs === updated.id_obs ? { ...o, ...updated } : o))
     if (selectedObs?.id_obs === updated.id_obs) setSelectedObs(prev => ({ ...prev, ...updated }))
-    loadKpis()
+    loadKpis(true)
     if (vista === 'agrupada') {
       loadAgrupada()
+    } else if (estadoCovepa || filtroDemora) {
+      // Si hay filtro de estado o demora activo y la observación cambió, refrescar la lista filtrada
+      loadData()
     }
   }
 
   const observacionesOrdenadas = useMemo(() => {
     if (!observaciones || observaciones.length === 0) return []
+    // Las columnas propias de la tabla observaciones ya vienen ordenadas de forma determinística desde Supabase
+    // (incluyendo desempate por id_obs y nulos al final). Solo ordenamos en cliente columnas enriquecidas en memoria.
+    const clientOnlyFields = new Set(['cuadrilla', 'cuadrilla_ejecutora', 'tecnico', 'tecnico_ejecutor', 'localidad', 'zona'])
+    if (!clientOnlyFields.has(sortField)) return observaciones
+
     const list = [...observaciones]
     const dir = sortDirection === 'asc' ? 1 : -1
 
     return list.sort((a, b) => {
       const sInfoA = sitiosMap[a.id_sitio] || {}
       const sInfoB = sitiosMap[b.id_sitio] || {}
+      let valA = ''
+      let valB = ''
 
-      switch (sortField) {
-        case 'codigo': {
-          const valA = a.id_obs || ''
-          const valB = b.id_obs || ''
-          return dir * valA.localeCompare(valB, undefined, { numeric: true, sensitivity: 'base' })
-        }
-        case 'cuadrilla_ejecutora':
-        case 'cuadrilla': {
-          const valA = resolveCuadrillaDeSitio(a.id_sitio, a.id_obs, sitiosMap) || sInfoA.cuadrilla || ''
-          const valB = resolveCuadrillaDeSitio(b.id_sitio, b.id_obs, sitiosMap) || sInfoB.cuadrilla || ''
-          return dir * valA.localeCompare(valB, undefined, { numeric: true, sensitivity: 'base' })
-        }
-        case 'tecnico':
-        case 'tecnico_ejecutor': {
-          const valA = formatPrimerNombrePrimerApellido(resolverNombreTecnico(a.tecnico_ejecutor) || a.tecnico_ejecutor) || ''
-          const valB = formatPrimerNombrePrimerApellido(resolverNombreTecnico(b.tecnico_ejecutor) || b.tecnico_ejecutor) || ''
-          return dir * valA.localeCompare(valB, undefined, { numeric: true, sensitivity: 'base' })
-        }
-        case 'sitio': {
-          const valA = a.id_sitio || ''
-          const valB = b.id_sitio || ''
-          return dir * valA.localeCompare(valB, undefined, { numeric: true, sensitivity: 'base' })
-        }
-        case 'localidad': {
-          const valA = sInfoA.localidad || ''
-          const valB = sInfoB.localidad || ''
-          return dir * valA.localeCompare(valB, undefined, { numeric: true, sensitivity: 'base' })
-        }
-        case 'zona': {
-          const valA = sInfoA.zona || ''
-          const valB = sInfoB.zona || ''
-          return dir * valA.localeCompare(valB, undefined, { numeric: true, sensitivity: 'base' })
-        }
-        case 'estado': {
-          const valA = a.estado_covepa || 'Pendiente'
-          const valB = b.estado_covepa || 'Pendiente'
-          return dir * valA.localeCompare(valB, undefined, { numeric: true, sensitivity: 'base' })
-        }
-        case 'fecha': {
-          const valA = a.fecha_subsanacion || ''
-          const valB = b.fecha_subsanacion || ''
-          if (!valA && !valB) return 0
-          if (!valA) return 1
-          if (!valB) return -1
-          return dir * (new Date(valA) - new Date(valB))
-        }
-        case 'revisor': {
-          const valA = a.revisor || a.validado_por || ''
-          const valB = b.revisor || b.validado_por || ''
-          if (!valA && !valB) return 0
-          if (!valA) return 1
-          if (!valB) return -1
-          return dir * valA.localeCompare(valB, undefined, { numeric: true, sensitivity: 'base' })
-        }
-        case 'demora': {
-          const hasDemoraA = Boolean(a.justificacion_demora && a.justificacion_demora.trim()) ? 1 : 0
-          const hasDemoraB = Boolean(b.justificacion_demora && b.justificacion_demora.trim()) ? 1 : 0
-          return dir * (hasDemoraB - hasDemoraA)
-        }
-        default:
-          return 0
+      if (sortField === 'cuadrilla' || sortField === 'cuadrilla_ejecutora') {
+        valA = resolveCuadrillaDeSitio(a.id_sitio, a.id_obs, sitiosMap) || sInfoA.cuadrilla || ''
+        valB = resolveCuadrillaDeSitio(b.id_sitio, b.id_obs, sitiosMap) || sInfoB.cuadrilla || ''
+      } else if (sortField === 'tecnico' || sortField === 'tecnico_ejecutor') {
+        valA = formatPrimerNombrePrimerApellido(resolverNombreTecnico(a.tecnico_ejecutor) || a.tecnico_ejecutor) || ''
+        valB = formatPrimerNombrePrimerApellido(resolverNombreTecnico(b.tecnico_ejecutor) || b.tecnico_ejecutor) || ''
+      } else if (sortField === 'localidad') {
+        valA = sInfoA.localidad || ''
+        valB = sInfoB.localidad || ''
+      } else if (sortField === 'zona') {
+        valA = sInfoA.zona || ''
+        valB = sInfoB.zona || ''
       }
+
+      if (!valA && !valB) return 0
+      if (!valA) return 1
+      if (!valB) return -1
+      return dir * valA.localeCompare(valB, undefined, { numeric: true, sensitivity: 'base' })
     })
   }, [observaciones, sortField, sortDirection, sitiosMap])
 
@@ -1958,405 +1952,414 @@ export default function Observaciones() {
 
         {showMetricsMobile && (
           <MetricGrid columns={5} className="obs-metric-grid-5x2 obs-metrics-grid">
-          {/* Fila 1: Total y Flujo de Gestión Operativa */}
-          <MetricCard
-            icon={<ClipboardList size={20} />}
-            label="Total Observaciones"
-            value={loadingKpis ? '—' : kpis.total.toLocaleString()}
-            subtitle={
-              loadingKpis ? 'Cargando...' :
-              proyecto === 'ampliacion' ? 'de 1,236 registros' :
-              proyecto === 'original' ? 'de 4,116 registros' :
-              'de 5,352 registros'
-            }
-            variant="navy"
-            onClick={() => setEstadoCovepa('')}
-            active={!estadoCovepa}
-            title="Ver todas las observaciones registradas"
-          />
-          <MetricCard
-            icon={<AlertCircle size={20} />}
-            label="Pendientes"
-            value={loadingKpis ? '—' : kpis.pendientes.toLocaleString()}
-            subtitle="Por subsanar en campo"
-            variant="amber"
-            onClick={() => setEstadoCovepa(prev => prev === 'Pendiente' ? '' : 'Pendiente')}
-            active={estadoCovepa === 'Pendiente'}
-            title="Filtrar por observaciones pendientes de subsanar"
-          />
-          <MetricCard
-            icon={<Clock size={20} />}
-            label="Solicitando Revisión"
-            value={loadingKpis ? '—' : (kpis.solicitando || 0).toLocaleString()}
-            subtitle="En espera de revisión"
-            variant="orange"
-            onClick={() => setEstadoCovepa(prev => (prev === 'Solicitando Revisión' || prev === 'Solicitando Revision') ? '' : 'Solicitando Revisión')}
-            active={estadoCovepa === 'Solicitando Revisión' || estadoCovepa === 'Solicitando Revision'}
-            title="Filtrar por observaciones que solicitan revisión"
-          />
-          <MetricCard
-            icon={<UploadCloud size={20} />}
-            label="En Revisión"
-            value={loadingKpis ? '—' : (kpis.enRevision || 0).toLocaleString()}
-            subtitle="Auditoría en proceso"
-            variant="sky"
-            onClick={() => setEstadoCovepa(prev => (prev === 'En Revision' || prev === 'En Revisión') ? '' : 'En Revisión')}
-            active={estadoCovepa === 'En Revision' || estadoCovepa === 'En Revisión'}
-            title="Filtrar por observaciones en proceso de auditoría"
-          />
-          <MetricCard
-            icon={<FileText size={20} />}
-            label="Documentación"
-            value={loadingKpis ? '—' : (kpis.documentacion || 0).toLocaleString()}
-            subtitle="En proceso de informe"
-            variant="indigo"
-            onClick={() => setEstadoCovepa(prev => (prev === 'Documentación' || prev === 'Documentacion') ? '' : 'Documentación')}
-            active={estadoCovepa === 'Documentación' || estadoCovepa === 'Documentacion'}
-            title="Filtrar por observaciones en proceso de documentación"
-          />
+            {/* Fila 1: Total y Flujo de Gestión Operativa */}
+            <MetricCard
+              icon={<ClipboardList size={20} />}
+              label="Total Observaciones"
+              value={loadingKpis ? '—' : kpis.total.toLocaleString()}
+              subtitle={
+                loadingKpis ? 'Cargando...' :
+                  proyecto === 'ampliacion' ? 'de 1,236 registros' :
+                    proyecto === 'original' ? 'de 4,116 registros' :
+                      'de 5,352 registros'
+              }
+              variant="navy"
+              onClick={() => setEstadoCovepa('')}
+              active={!estadoCovepa}
+              title="Ver todas las observaciones registradas"
+            />
+            <MetricCard
+              icon={<AlertCircle size={20} />}
+              label="Pendientes"
+              value={loadingKpis ? '—' : kpis.pendientes.toLocaleString()}
+              subtitle="Por subsanar en campo"
+              variant="amber"
+              onClick={() => setEstadoCovepa(prev => prev === 'Pendiente' ? '' : 'Pendiente')}
+              active={estadoCovepa === 'Pendiente'}
+              title="Filtrar por observaciones pendientes de subsanar"
+            />
+            <MetricCard
+              icon={<Clock size={20} />}
+              label="Solicitando Revisión"
+              value={loadingKpis ? '—' : (kpis.solicitando || 0).toLocaleString()}
+              subtitle="En espera de revisión"
+              variant="orange"
+              onClick={() => setEstadoCovepa(prev => (prev === 'Solicitando Revisión' || prev === 'Solicitando Revision') ? '' : 'Solicitando Revisión')}
+              active={estadoCovepa === 'Solicitando Revisión' || estadoCovepa === 'Solicitando Revision'}
+              title="Filtrar por observaciones que solicitan revisión"
+            />
+            <MetricCard
+              icon={<UploadCloud size={20} />}
+              label="En Revisión"
+              value={loadingKpis ? '—' : (kpis.enRevision || 0).toLocaleString()}
+              subtitle="Auditoría en proceso"
+              variant="sky"
+              onClick={() => setEstadoCovepa(prev => (prev === 'En Revision' || prev === 'En Revisión') ? '' : 'En Revisión')}
+              active={estadoCovepa === 'En Revision' || estadoCovepa === 'En Revisión'}
+              title="Filtrar por observaciones en proceso de auditoría"
+            />
+            <MetricCard
+              icon={<FileText size={20} />}
+              label="Documentación"
+              value={loadingKpis ? '—' : (kpis.documentacion || 0).toLocaleString()}
+              subtitle="En proceso de informe"
+              variant="indigo"
+              onClick={() => setEstadoCovepa(prev => (prev === 'Documentación' || prev === 'Documentacion') ? '' : 'Documentación')}
+              active={estadoCovepa === 'Documentación' || estadoCovepa === 'Documentacion'}
+              title="Filtrar por observaciones en proceso de documentación"
+            />
 
-          {/* Fila 2: Pre-validación, Dictámenes y Cierres */}
-          <MetricCard
-            icon={<Camera size={20} />}
-            label="Pre-validadas"
-            value={loadingKpis ? '—' : (kpis.prevalidadas || 0).toLocaleString()}
-            subtitle="Fotos pendientes"
-            variant="teal"
-            onClick={() => setEstadoCovepa(prev => (prev === 'Pre-validado' || prev === 'Prevalidado') ? '' : 'Pre-validado')}
-            active={estadoCovepa === 'Pre-validado' || estadoCovepa === 'Prevalidado'}
-            title="Filtrar por observaciones pre-validadas que requieren registro fotográfico"
-          />
-          <MetricCard
-            icon={<CheckCircle2 size={20} />}
-            label="Validadas"
-            value={loadingKpis ? '—' : (kpis.validadas || 0).toLocaleString()}
-            subtitle="Subsanación conforme"
-            variant="emerald"
-            onClick={() => setEstadoCovepa(prev => prev === 'Validado' ? '' : 'Validado')}
-            active={estadoCovepa === 'Validado'}
-            title="Filtrar por observaciones validadas formalmente"
-          />
-          <MetricCard
-            icon={<AlertTriangle size={20} />}
-            label="Rechazadas"
-            value={loadingKpis ? '—' : (kpis.rechazadas || 0).toLocaleString()}
-            subtitle="Observadas por calidad"
-            variant="rose"
-            onClick={() => setEstadoCovepa(prev => prev === 'Rechazado' ? '' : 'Rechazado')}
-            active={estadoCovepa === 'Rechazado'}
-            title="Filtrar por observaciones rechazadas que requieren corrección"
-          />
-          <MetricCard
-            icon={<AlertOctagon size={20} />}
-            label="Críticas"
-            value={loadingKpis ? '—' : (kpis.criticas || 0).toLocaleString()}
-            subtitle="Inviable recursos"
-            variant="rose"
-            onClick={() => setEstadoCovepa(prev => (prev === 'Crítico' || prev === 'Critico') ? '' : 'Crítico')}
-            active={estadoCovepa === 'Crítico' || estadoCovepa === 'Critico'}
-            title="Filtrar por observaciones críticas que no se ejecutarán por exceder recursos"
-          />
-          <MetricCard
-            icon={<Ban size={20} />}
-            label="Descartadas"
-            value={loadingKpis ? '—' : (kpis.descartadas || 0).toLocaleString()}
-            subtitle="Cerradas / no procede"
-            variant="purple"
-            onClick={() => setEstadoCovepa(prev => prev === 'Descartado' ? '' : 'Descartado')}
-            active={estadoCovepa === 'Descartado'}
-            title="Filtrar por observaciones descartadas"
-          />
-        </MetricGrid>
+            {/* Fila 2: Pre-validación, Dictámenes y Cierres */}
+            <MetricCard
+              icon={<Camera size={20} />}
+              label="Pre-validadas"
+              value={loadingKpis ? '—' : (kpis.prevalidadas || 0).toLocaleString()}
+              subtitle="Fotos pendientes"
+              variant="teal"
+              onClick={() => setEstadoCovepa(prev => (prev === 'Pre-validado' || prev === 'Prevalidado') ? '' : 'Pre-validado')}
+              active={estadoCovepa === 'Pre-validado' || estadoCovepa === 'Prevalidado'}
+              title="Filtrar por observaciones pre-validadas que requieren registro fotográfico"
+            />
+            <MetricCard
+              icon={<CheckCircle2 size={20} />}
+              label="Validadas"
+              value={loadingKpis ? '—' : (kpis.validadas || 0).toLocaleString()}
+              subtitle="Subsanación conforme"
+              variant="emerald"
+              onClick={() => setEstadoCovepa(prev => prev === 'Validado' ? '' : 'Validado')}
+              active={estadoCovepa === 'Validado'}
+              title="Filtrar por observaciones validadas formalmente"
+            />
+            <MetricCard
+              icon={<AlertTriangle size={20} />}
+              label="Rechazadas"
+              value={loadingKpis ? '—' : (kpis.rechazadas || 0).toLocaleString()}
+              subtitle="Observadas por calidad"
+              variant="rose"
+              onClick={() => setEstadoCovepa(prev => prev === 'Rechazado' ? '' : 'Rechazado')}
+              active={estadoCovepa === 'Rechazado'}
+              title="Filtrar por observaciones rechazadas que requieren corrección"
+            />
+            <MetricCard
+              icon={<AlertOctagon size={20} />}
+              label="Críticas"
+              value={loadingKpis ? '—' : (kpis.criticas || 0).toLocaleString()}
+              subtitle="Inviable recursos"
+              variant="rose"
+              onClick={() => setEstadoCovepa(prev => (prev === 'Crítico' || prev === 'Critico') ? '' : 'Crítico')}
+              active={estadoCovepa === 'Crítico' || estadoCovepa === 'Critico'}
+              title="Filtrar por observaciones críticas que no se ejecutarán por exceder recursos"
+            />
+            <MetricCard
+              icon={<Ban size={20} />}
+              label="Descartadas"
+              value={loadingKpis ? '—' : (kpis.descartadas || 0).toLocaleString()}
+              subtitle="Cerradas / no procede"
+              variant="purple"
+              onClick={() => setEstadoCovepa(prev => prev === 'Descartado' ? '' : 'Descartado')}
+              active={estadoCovepa === 'Descartado'}
+              title="Filtrar por observaciones descartadas"
+            />
+          </MetricGrid>
         )}
 
-      {/* ── Toolbar Filtros — Fila 1: Buscador + Filtros | Fila 2: Acciones + Switch ── */}
-      <div className="obs-toolbar">
-        {/* Fila 1: Selector de Ámbito, Buscador y Filtros comparten el espacio */}
-        <div className="obs-toolbar-row-search-filter">
-          {/* Selector de Ámbito de Proyecto: Todos / Original / Ampliación (Solo en PC/Tablet grande para dar espacio prioritario al buscador en celular) */}
-          <div className="obs-proyecto-toggle obs-proyecto-toggle-desktop" role="group" aria-label="Filtro de proyecto">
-            <button
-              type="button"
-              className={`obs-proj-btn ${proyecto === 'todos' ? 'active' : ''}`}
-              onClick={() => handleProyectoChange('todos')}
-              title="Ver todo el proyecto consolidado (Original + Ampliación)"
-            >
-              <Globe size={13} />
-              <span>Todos</span>
-            </button>
-            <button
-              type="button"
-              className={`obs-proj-btn ${proyecto === 'original' ? 'active' : ''}`}
-              onClick={() => handleProyectoChange('original')}
-              title="Filtrar solo Amazonas Original (sitios AM-...)"
-            >
-              <span>Original</span>
-            </button>
-            <button
-              type="button"
-              className={`obs-proj-btn ${proyecto === 'ampliacion' ? 'active' : ''}`}
-              onClick={() => handleProyectoChange('ampliacion')}
-              title="Filtrar solo Amazonas Ampliación (sitios AMEX-...)"
-            >
-              <span>Ampliación</span>
-            </button>
-          </div>
-
-          <div className="obs-search-box">
-            <Search size={16} className="obs-search-icon" />
-            <input
-              id="obs-search-input"
-              type="text"
-              placeholder="Buscar código, sitio, localidad, detalle..."
-              className="obs-search-input"
-              value={searchInputVal}
-              onChange={e => handleSearchChange(e.target.value)}
-            />
-            {searchInputVal && (
+        {/* ── Toolbar Filtros — Fila 1: Buscador + Filtros | Fila 2: Acciones + Switch ── */}
+        <div className="obs-toolbar">
+          {/* Fila 1: Selector de Ámbito, Buscador y Filtros comparten el espacio */}
+          <div className="obs-toolbar-row-search-filter">
+            {/* Selector de Ámbito de Proyecto: Todos / Original / Ampliación (Solo en PC/Tablet grande para dar espacio prioritario al buscador en celular) */}
+            <div className="obs-proyecto-toggle obs-proyecto-toggle-desktop" role="group" aria-label="Filtro de proyecto">
               <button
                 type="button"
-                className="clear-search-btn"
-                onClick={() => {
-                  setSearch('')
-                  setSearchInputVal('')
-                  if (searchParams.get('search')) {
-                    const newParams = new URLSearchParams(searchParams)
-                    newParams.delete('search')
-                    setSearchParams(newParams, { replace: true })
-                  }
-                }}
-                title="Borrar texto de búsqueda"
+                className={`obs-proj-btn ${proyecto === 'todos' ? 'active' : ''}`}
+                onClick={() => handleProyectoChange('todos')}
+                title="Ver todo el proyecto consolidado (Original + Ampliación)"
               >
-                <X size={15}/>
+                <Globe size={13} />
+                <span>Todos</span>
               </button>
-            )}
-          </div>
+              <button
+                type="button"
+                className={`obs-proj-btn ${proyecto === 'original' ? 'active' : ''}`}
+                onClick={() => handleProyectoChange('original')}
+                title="Filtrar solo Amazonas Original (sitios AM-...)"
+              >
+                <span>Original</span>
+              </button>
+              <button
+                type="button"
+                className={`obs-proj-btn ${proyecto === 'ampliacion' ? 'active' : ''}`}
+                onClick={() => handleProyectoChange('ampliacion')}
+                title="Filtrar solo Amazonas Ampliación (sitios AMEX-...)"
+              >
+                <span>Ampliación</span>
+              </button>
+            </div>
 
-          {/* Ancla y Tarjeta Superpuesta de Filtros (Popover) */}
-          <div className="obs-filter-popover-anchor" ref={filterPopoverRef}>
-            <button
-              type="button"
-              className={`obs-filter-trigger-btn ${activeFilterCount > 0 ? 'has-active' : ''}`}
-              onClick={() => setFilterPopoverOpen(prev => !prev)}
-              title="Filtros avanzados"
-            >
-              <SlidersHorizontal size={15} />
-              <span>Filtros</span>
-              {activeFilterCount > 0 && (
-                <span className="obs-filter-count-badge">{activeFilterCount}</span>
+            <div className="obs-search-box">
+              <Search size={16} className="obs-search-icon" />
+              <input
+                id="obs-search-input"
+                type="text"
+                placeholder="Buscar código, sitio, localidad, detalle..."
+                className="obs-search-input"
+                value={searchInputVal}
+                onChange={e => handleSearchChange(e.target.value)}
+              />
+              {searchInputVal && (
+                <button
+                  type="button"
+                  className="clear-search-btn"
+                  onClick={() => {
+                    setSearch('')
+                    setSearchInputVal('')
+                    if (searchParams.get('search')) {
+                      const newParams = new URLSearchParams(searchParams)
+                      newParams.delete('search')
+                      setSearchParams(newParams, { replace: true })
+                    }
+                  }}
+                  title="Borrar texto de búsqueda"
+                >
+                  <X size={15} />
+                </button>
               )}
-            </button>
+            </div>
 
-            {filterPopoverOpen && (
-              <div className="obs-filter-popover-card">
-                <div className="obs-filter-popover-header">
-                  <div className="t-name flex items-center gap-1.5" style={{ color: 'var(--primary)' }}>
-                    <Filter size={14} />
-                    <span>Filtros de observaciones</span>
+            {/* Ancla y Tarjeta Superpuesta de Filtros (Popover) */}
+            <div className="obs-filter-popover-anchor" ref={filterPopoverRef}>
+              <button
+                type="button"
+                className={`obs-filter-trigger-btn ${activeFilterCount > 0 ? 'has-active' : ''}`}
+                onClick={() => setFilterPopoverOpen(prev => !prev)}
+                title="Filtros avanzados"
+              >
+                <SlidersHorizontal size={15} />
+                <span>Filtros</span>
+                {activeFilterCount > 0 && (
+                  <span className="obs-filter-count-badge">{activeFilterCount}</span>
+                )}
+              </button>
+
+              {filterPopoverOpen && (
+                <div className="obs-filter-popover-card">
+                  <div className="obs-filter-popover-header">
+                    <div className="t-name flex items-center gap-1.5" style={{ color: 'var(--primary)' }}>
+                      <Filter size={14} />
+                      <span>Filtros de observaciones</span>
+                    </div>
+                    {activeFilterCount > 0 && (
+                      <button
+                        type="button"
+                        className="obs-popover-clear-btn"
+                        onClick={clearAdvancedFilters}
+                        title="Restablecer filtros"
+                      >
+                        <X size={12} /> Limpiar ({activeFilterCount})
+                      </button>
+                    )}
                   </div>
-                  {activeFilterCount > 0 && (
+
+                  <div className="obs-filter-popover-body">
+                    {/* Ámbito de Proyecto */}
+                    <div className="obs-popover-field">
+                      <label className="obs-popover-label">
+                        <Globe size={12} /> Ámbito del Proyecto
+                      </label>
+                      <select
+                        className="popover-select"
+                        value={proyecto}
+                        onChange={e => handleProyectoChange(e.target.value)}
+                      >
+                        <option value="todos">🌐 Todo el Proyecto (Consolidado)</option>
+                        <option value="original">🏛️ Amazonas Original (AM-...)</option>
+                        <option value="ampliacion">🚀 Amazonas Ampliación (AMEX-...)</option>
+                      </select>
+                    </div>
+
+                    {/* Cuadrilla */}
+                    <div className="obs-popover-field">
+                      <label className="obs-popover-label">
+                        <Layers size={12} /> Cuadrilla
+                      </label>
+                      <select
+                        className="popover-select"
+                        value={cuadrilla}
+                        onChange={e => {
+                          const nuevaCuad = e.target.value
+                          setCuadrilla(nuevaCuad)
+                          if (nuevaCuad && idSitio) {
+                            const sInfo = sitiosMap[idSitio]
+                            const cuadSitio = String(sInfo?.cuadrilla || sInfo?.grupo || '').toUpperCase().replace(/GRUPO/g, 'CUADRILLA').trim()
+                            if (cuadSitio && cuadSitio !== nuevaCuad) setIdSitio('')
+                          }
+                          setPage(1)
+                        }}
+                      >
+                        <option value="">Todas las Cuadrillas (1 a 4)</option>
+                        <option value="CUADRILLA 1">CUADRILLA 1 (Jhonatan Flores · Marco Chamba)</option>
+                        <option value="CUADRILLA 2">CUADRILLA 2 (Juan Castro · Willy Fernández)</option>
+                        <option value="CUADRILLA 3">CUADRILLA 3 (Alfonso Curi · William Ávila)</option>
+                        <option value="CUADRILLA 4">CUADRILLA 4 (Hugo Espinoza · Daniel Javier)</option>
+                      </select>
+                    </div>
+
+                    {/* Protocolo */}
+                    <div className="obs-popover-field">
+                      <label className="obs-popover-label">
+                        <FileText size={12} /> Protocolo
+                      </label>
+                      <select
+                        className="popover-select"
+                        value={protocolo}
+                        onChange={e => { setProtocolo(e.target.value); setPage(1) }}
+                      >
+                        <option value="">Todos los Protocolos</option>
+                        {filtros.protocolos.map(p => (
+                          <option key={p} value={p}>{p}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {/* Sitio */}
+                    <div className="obs-popover-field">
+                      <label className="obs-popover-label">
+                        <MapPin size={12} /> Sitio / Localidad
+                      </label>
+                      <select
+                        className="popover-select"
+                        value={idSitio}
+                        onChange={e => { setIdSitio(e.target.value); setPage(1) }}
+                      >
+                        <option value="">Todos los Sitios ({sitiosFiltradosPorProyecto.length})</option>
+                        {sitiosFiltradosPorProyecto.map(s => {
+                          const loc = sitiosMap[s]?.localidad
+                          return (
+                            <option key={s} value={s}>
+                              {s}{loc ? ` · ${loc}` : ''}
+                            </option>
+                          )
+                        })}
+                      </select>
+                    </div>
+
+                    {/* Estado COVEPA */}
+                    <div className="obs-popover-field">
+                      <label className="obs-popover-label">
+                        <Filter size={12} /> Estado COVEPA
+                      </label>
+                      <select
+                        className="popover-select"
+                        value={estadoCovepa}
+                        onChange={e => { setEstadoCovepa(e.target.value); setPage(1) }}
+                      >
+                        <option value="">Todos los Estados</option>
+                        {filtros.estadosCovepa.map(s => (
+                          <option key={s} value={s}>{s}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {/* Demora / Incidentes */}
+                    <div className="obs-popover-field">
+                      <label className="obs-popover-label">
+                        <AlertTriangle size={12} /> Demora / Incidentes
+                      </label>
+                      <select
+                        className="popover-select"
+                        value={filtroDemora}
+                        onChange={e => { setFiltroDemora(e.target.value); setPage(1) }}
+                      >
+                        <option value="">Todas (Demora / Incidentes)</option>
+                        <option value="CON_DEMORA">⚠️ Con Demora Justificada</option>
+                        <option value="SIN_DEMORA">✓ Sin Demora (Normal)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="obs-filter-popover-footer">
                     <button
                       type="button"
-                      className="obs-popover-clear-btn"
-                      onClick={clearAdvancedFilters}
-                      title="Restablecer filtros"
+                      className="obs-popover-apply-btn"
+                      onClick={() => setFilterPopoverOpen(false)}
                     >
-                      <X size={12} /> Limpiar ({activeFilterCount})
+                      Listo
                     </button>
-                  )}
-                </div>
-
-                <div className="obs-filter-popover-body">
-                  {/* Ámbito de Proyecto */}
-                  <div className="obs-popover-field">
-                    <label className="obs-popover-label">
-                      <Globe size={12} /> Ámbito del Proyecto
-                    </label>
-                    <select
-                      className="popover-select"
-                      value={proyecto}
-                      onChange={e => handleProyectoChange(e.target.value)}
-                    >
-                      <option value="todos">🌐 Todo el Proyecto (Consolidado)</option>
-                      <option value="original">🏛️ Amazonas Original (AM-...)</option>
-                      <option value="ampliacion">🚀 Amazonas Ampliación (AMEX-...)</option>
-                    </select>
-                  </div>
-
-                  {/* Cuadrilla */}
-                  <div className="obs-popover-field">
-                    <label className="obs-popover-label">
-                      <Layers size={12} /> Cuadrilla
-                    </label>
-                    <select
-                      className="popover-select"
-                      value={cuadrilla}
-                      onChange={e => { setCuadrilla(e.target.value); setPage(1) }}
-                    >
-                      <option value="">Todas las Cuadrillas (1 a 4)</option>
-                      <option value="CUADRILLA 1">CUADRILLA 1 (Jhonatan Flores · Marco Chamba)</option>
-                      <option value="CUADRILLA 2">CUADRILLA 2 (Juan Castro · Willy Fernández)</option>
-                      <option value="CUADRILLA 3">CUADRILLA 3 (Alfonso Curi · William Ávila)</option>
-                      <option value="CUADRILLA 4">CUADRILLA 4 (Hugo Espinoza · Daniel Javier)</option>
-                    </select>
-                  </div>
-
-                  {/* Protocolo */}
-                  <div className="obs-popover-field">
-                    <label className="obs-popover-label">
-                      <FileText size={12} /> Protocolo
-                    </label>
-                    <select
-                      className="popover-select"
-                      value={protocolo}
-                      onChange={e => { setProtocolo(e.target.value); setPage(1) }}
-                    >
-                      <option value="">Todos los Protocolos</option>
-                      {filtros.protocolos.map(p => (
-                        <option key={p} value={p}>{p}</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {/* Sitio */}
-                  <div className="obs-popover-field">
-                    <label className="obs-popover-label">
-                      <MapPin size={12} /> Sitio / Localidad
-                    </label>
-                    <select
-                      className="popover-select"
-                      value={idSitio}
-                      onChange={e => { setIdSitio(e.target.value); setPage(1) }}
-                    >
-                      <option value="">Todos los Sitios ({sitiosFiltradosPorProyecto.length})</option>
-                      {sitiosFiltradosPorProyecto.map(s => {
-                        const loc = sitiosMap[s]?.localidad
-                        return (
-                          <option key={s} value={s}>
-                            {s}{loc ? ` · ${loc}` : ''}
-                          </option>
-                        )
-                      })}
-                    </select>
-                  </div>
-
-                  {/* Estado COVEPA */}
-                  <div className="obs-popover-field">
-                    <label className="obs-popover-label">
-                      <Filter size={12} /> Estado COVEPA
-                    </label>
-                    <select
-                      className="popover-select"
-                      value={estadoCovepa}
-                      onChange={e => { setEstadoCovepa(e.target.value); setPage(1) }}
-                    >
-                      <option value="">Todos los Estados</option>
-                      {filtros.estadosCovepa.map(s => (
-                        <option key={s} value={s}>{s}</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {/* Demora / Incidentes */}
-                  <div className="obs-popover-field">
-                    <label className="obs-popover-label">
-                      <AlertTriangle size={12} /> Demora / Incidentes
-                    </label>
-                    <select
-                      className="popover-select"
-                      value={filtroDemora}
-                      onChange={e => { setFiltroDemora(e.target.value); setPage(1) }}
-                    >
-                      <option value="">Todas (Demora / Incidentes)</option>
-                      <option value="CON_DEMORA">⚠️ Con Demora Justificada</option>
-                      <option value="SIN_DEMORA">✓ Sin Demora (Normal)</option>
-                    </select>
                   </div>
                 </div>
+              )}
+            </div>
 
-                <div className="obs-filter-popover-footer">
-                  <button
-                    type="button"
-                    className="obs-popover-apply-btn"
-                    onClick={() => setFilterPopoverOpen(false)}
-                  >
-                    Listo
-                  </button>
-                </div>
+            {/* Botón Refrescar (en Fila 1 junto al buscador y filtros) */}
+            <button
+              className="refresh-btn"
+              onClick={() => { loadData(); loadKpis(true); loadAgrupada() }}
+              disabled={loading || loadingAgrupada}
+              title="Refrescar datos"
+            >
+              <RefreshCw size={15} className={loading || loadingAgrupada ? 'spinning' : ''} />
+            </button>
+          </div>
+
+          {/* Fila 2: Solo Botón Revisión a la izquierda y Switch a la derecha */}
+          <div className="obs-toolbar-row-actions">
+            {/* Botón Pasar a En Revisión (Oculto para modo solo lectura / Invitado) */}
+            {!isReadOnly ? (
+              <button
+                type="button"
+                className={`obs-batch-revision-btn ${(kpis.solicitando || 0) === 0 ? 'is-empty' : ''}`}
+                onClick={handlePasarTodasAEnRevision}
+                disabled={batchLoading}
+                title={
+                  (kpis.solicitando || 0) > 0
+                    ? `Pasar las ${kpis.solicitando} observaciones en espera a 'En Revisión'`
+                    : 'Pasar observaciones solicitando revisión a En Revisión'
+                }
+              >
+                {batchLoading ? (
+                  <RefreshCw size={14} className="spinning" />
+                ) : (
+                  <CheckCheck size={15} />
+                )}
+                <span className="obs-batch-text-desktop">
+                  {batchLoading ? 'Procesando...' : 'Pasar a En Revisión'}
+                </span>
+                <span className="obs-batch-text-mobile">
+                  {batchLoading ? 'Procesando...' : 'Revisar'}
+                </span>
+                <span className="obs-batch-count-badge">
+                  {kpis.solicitando || 0}
+                </span>
+              </button>
+            ) : (
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontWeight: 'var(--fw-medium)', padding: '0.4rem 0.6rem' }}>
+                <span>👁️ Modo Solo Lectura</span>
               </div>
             )}
-          </div>
 
-          {/* Botón Refrescar (en Fila 1 junto al buscador y filtros) */}
-          <button
-            className="refresh-btn"
-            onClick={() => { loadData(true); loadKpis(); loadAgrupada() }}
-            disabled={loading || loadingAgrupada}
-            title="Refrescar datos"
-          >
-            <RefreshCw size={15} className={loading || loadingAgrupada ? 'spinning' : ''}/>
-          </button>
-        </div>
-
-        {/* Fila 2: Solo Botón Revisión a la izquierda y Switch a la derecha */}
-        <div className="obs-toolbar-row-actions">
-          {/* Botón Pasar a En Revisión (Oculto para modo solo lectura / Invitado) */}
-          {!isReadOnly ? (
-            <button
-              type="button"
-              className={`obs-batch-revision-btn ${(kpis.solicitando || 0) === 0 ? 'is-empty' : ''}`}
-              onClick={handlePasarTodasAEnRevision}
-              disabled={batchLoading}
-              title={
-                (kpis.solicitando || 0) > 0
-                  ? `Pasar las ${kpis.solicitando} observaciones en espera a 'En Revisión'`
-                  : 'Pasar observaciones solicitando revisión a En Revisión'
-              }
-            >
-              {batchLoading ? (
-                <RefreshCw size={14} className="spinning" />
-              ) : (
-                <CheckCheck size={15} />
-              )}
-              <span className="obs-batch-text-desktop">
-                {batchLoading ? 'Procesando...' : 'Pasar a En Revisión'}
-              </span>
-              <span className="obs-batch-text-mobile">
-                {batchLoading ? 'Procesando...' : 'Revisar'}
-              </span>
-              <span className="obs-batch-count-badge">
-                {kpis.solicitando || 0}
-              </span>
-            </button>
-          ) : (
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontWeight: 'var(--fw-medium)', padding: '0.4rem 0.6rem' }}>
-              <span>👁️ Modo Solo Lectura</span>
+            {/* Toggle vista: Tabla (predeterminada) / Por sitio */}
+            <div className="vista-toggle">
+              <button
+                className={`vista-toggle-btn ${vista === 'tabla' ? 'active' : ''}`}
+                onClick={() => setVista('tabla')}
+                title="Vista tabla detallada (predeterminada)"
+              >
+                <Table2 size={14} /> <span>Tabla</span>
+              </button>
+              <button
+                className={`vista-toggle-btn ${vista === 'agrupada' ? 'active' : ''}`}
+                onClick={() => setVista('agrupada')}
+                title="Vista agrupada por sitio"
+              >
+                <LayoutList size={14} /> <span>Por sitio</span>
+              </button>
             </div>
-          )}
-
-          {/* Toggle vista: Tabla (predeterminada) / Por sitio */}
-          <div className="vista-toggle">
-            <button
-              className={`vista-toggle-btn ${vista === 'tabla' ? 'active' : ''}`}
-              onClick={() => setVista('tabla')}
-              title="Vista tabla detallada (predeterminada)"
-            >
-              <Table2 size={14}/> <span>Tabla</span>
-            </button>
-            <button
-              className={`vista-toggle-btn ${vista === 'agrupada' ? 'active' : ''}`}
-              onClick={() => setVista('agrupada')}
-              title="Vista agrupada por sitio"
-            >
-              <LayoutList size={14}/> <span>Por sitio</span>
-            </button>
           </div>
         </div>
-      </div>
 
         {/* ── Error ── */}
         {error && (
-          <div className="sitios-error-banner"><AlertCircle size={18}/> {error}</div>
+          <div className="sitios-error-banner"><AlertCircle size={18} /> {error}</div>
         )}
       </div>
 

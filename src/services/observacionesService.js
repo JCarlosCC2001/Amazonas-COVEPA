@@ -16,6 +16,7 @@ import {
 import { asegurarProgramacionSitio } from './programacionService'
 import { ASIGNACIONES_BASE } from './sitiosService'
 import { getPeruDateStr, getPeruISOString } from '../utils/helpers'
+import { TECNICO_POR_ID_PERSONAL } from '../shared/reportesCore'
 
 export {
   sincronizarAuditoriaObservacion,
@@ -35,11 +36,11 @@ export {
 const PAGE_SIZE_MAX = 1000
 
 // Helper para construir la expresión de búsqueda flexible
-// Soporta singular/plural, normalización de acentos, búsqueda multicampo y resolución por localidad/sitio
-function buildSearchOr(search, searchSitios = null) {
+// Soporta singular/plural, normalización de acentos, búsqueda multicampo y resolución por localidad/sitio/técnico
+function buildSearchOr(search, searchSitios = null, searchTecnicos = null) {
   if (!search) {
     if (Array.isArray(searchSitios) && searchSitios.length > 0) {
-      const validSites = searchSitios.slice(0, 30)
+      const validSites = searchSitios.slice(0, 40)
       return validSites.length === 1 ? `id_sitio.eq.${validSites[0]}` : `id_sitio.in.(${validSites.join(',')})`
     }
     return null
@@ -47,22 +48,16 @@ function buildSearchOr(search, searchSitios = null) {
   const clean = search.trim()
   if (!clean) return null
 
-  // Normalizar acentos
+  // Normalizar acentos sobre la frase completa (sin partir palabras cortas en OR global para evitar falsos positivos como "San" -> "subsanación")
   const cleanSinTildes = clean.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   const terms = new Set([clean, cleanSinTildes])
 
-  if (clean.endsWith('es') && clean.length > 4) {
-    terms.add(clean.slice(0, -2))
-  } else if (clean.endsWith('s') && clean.length > 3) {
-    terms.add(clean.slice(0, -1))
-  }
-
-  // Palabras individuales si el término contiene múltiples palabras
-  const words = clean.split(/\s+/).filter(w => w.length >= 3)
-  if (words.length > 1) {
-    for (const w of words) {
-      terms.add(w)
-      terms.add(w.normalize('NFD').replace(/[\u0300-\u036f]/g, ''))
+  const isSingleWord = !/\s/.test(clean)
+  if (isSingleWord) {
+    if (clean.endsWith('es') && clean.length > 4) {
+      terms.add(clean.slice(0, -2))
+    } else if (clean.endsWith('s') && clean.length > 3) {
+      terms.add(clean.slice(0, -1))
     }
   }
 
@@ -76,17 +71,32 @@ function buildSearchOr(search, searchSitios = null) {
     }
   }
 
-  // Si hay sitios coincidentes por nombre de localidad o nodo
-  // Importante: usar id_sitio.eq. individual para evitar incompatibilidad de comas internas de .in.(...) en PostgREST .or()
+  // Sitios coincidentes por nombre de localidad o nodo (usar .eq. individual en PostgREST .or())
   if (Array.isArray(searchSitios) && searchSitios.length > 0) {
-    const validSites = searchSitios.slice(0, 30)
+    const validSites = searchSitios.slice(0, 40)
     for (const s of validSites) {
       parts.push(`id_sitio.eq.${s}`)
     }
   }
 
+  // Técnicos ejecutores coincidentes por nombre (UUIDs en tecnico_ejecutor)
+  if (cleanSinTildes.length >= 2) {
+    const needle = cleanSinTildes.toLowerCase()
+    const matchedTechIds = new Set(Array.isArray(searchTecnicos) ? searchTecnicos : [])
+    for (const [uuid, nombre] of Object.entries(TECNICO_POR_ID_PERSONAL || {})) {
+      const nomNorm = String(nombre || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+      if (nomNorm.includes(needle)) matchedTechIds.add(uuid)
+    }
+    for (const tid of Array.from(matchedTechIds).slice(0, 25)) {
+      const cleanTid = String(tid).replace(/[,()]/g, '').trim()
+      if (cleanTid) parts.push(`tecnico_ejecutor.eq.${cleanTid}`)
+    }
+  }
+
   return parts.length > 0 ? parts.join(',') : null
 }
+
+const VALIDADO_OR_EXPR = 'estado_covepa.eq.Validado,estado_covepa.eq.Enviado,and(fecha_subsanacion.not.is.null,estado_covepa.neq.Pendiente,estado_covepa.neq.Descartado,estado_covepa.neq.Crítico,estado_covepa.neq.Critico,estado_covepa.neq.En Revision,estado_covepa.neq.En Revisión,estado_covepa.neq.Solicitando Revision,estado_covepa.neq.Solicitando Revisión,estado_covepa.neq.Rechazado,estado_covepa.neq.Documentación,estado_covepa.neq.Documentacion,estado_covepa.neq.Pre-validado,estado_covepa.neq.Pre-Validado,estado_covepa.neq.Prevalidado)'
 
 // Aplica los filtros activos a una consulta de Supabase (exclusivo para COVEPA)
 function applyQueryFilters(query, {
@@ -96,17 +106,44 @@ function applyQueryFilters(query, {
   idSitio = '',
   idSitios = null,
   searchSitios = null,
+  searchTecnicos = null,
   filtroDemora = '',
   proyecto = 'todos'
 } = {}) {
-  const searchOr = buildSearchOr(search, searchSitios)
+  const searchOr = buildSearchOr(search, searchSitios, searchTecnicos)
   if (searchOr) query = query.or(searchOr)
-  if (protocolo)      query = query.eq('protocolo', protocolo)
-  if (estadoCovepa) {
-    if (estadoCovepa === 'Pendiente') {
-      query = query.or('estado_covepa.eq.Pendiente,estado_covepa.is.null')
+  if (protocolo) {
+    const pNorm = protocolo.trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    if (pNorm === 'OBRA CIVIL' || pNorm === 'OBRAS CIVILES') {
+      query = query.in('protocolo', ['OBRA CIVIL', 'OBRAS CIVILES', 'Obra Civil', 'Obras Civiles'])
+    } else if (pNorm === 'SEGURIDAD FISICA') {
+      query = query.in('protocolo', ['Seguridad Fisica', 'SEGURIDAD FÍSICA', 'seguridad Fisica', 'Seguridad Física', 'SEGURIDAD FISICA'])
+    } else if (pNorm === 'CLIMATIZACION') {
+      query = query.in('protocolo', ['Climatización', 'Climatizacion', 'CLIMATIZACIÓN', 'CLIMATIZACION'])
+    } else if (pNorm === 'ENERGIA') {
+      query = query.in('protocolo', ['Energia', 'Energía', 'ENERGIA', 'ENERGÍA'])
     } else {
-      query = query.eq('estado_covepa', estadoCovepa)
+      query = query.eq('protocolo', protocolo)
+    }
+  }
+  if (estadoCovepa) {
+    const st = estadoCovepa.trim()
+    if (st === 'Pendiente') {
+      query = query.or('estado_covepa.eq.Pendiente,estado_covepa.is.null')
+    } else if (st === 'Solicitando Revisión' || st === 'Solicitando Revision') {
+      query = query.in('estado_covepa', ['Solicitando Revisión', 'Solicitando Revision'])
+    } else if (st === 'En Revisión' || st === 'En Revision') {
+      query = query.in('estado_covepa', ['En Revisión', 'En Revision'])
+    } else if (st === 'Documentación' || st === 'Documentacion') {
+      query = query.in('estado_covepa', ['Documentación', 'Documentacion'])
+    } else if (st === 'Pre-validado' || st === 'Pre-Validado' || st === 'Prevalidado') {
+      query = query.in('estado_covepa', ['Pre-validado', 'Pre-Validado', 'Prevalidado'])
+    } else if (st === 'Validado') {
+      query = query.or(VALIDADO_OR_EXPR)
+    } else if (st === 'Crítico' || st === 'Critico') {
+      query = query.in('estado_covepa', ['Crítico', 'Critico'])
+    } else {
+      query = query.eq('estado_covepa', st)
     }
   }
   if (idSitio)        query = query.eq('id_sitio', idSitio)
@@ -172,6 +209,7 @@ export async function fetchObservaciones({
   idSitio = '',
   idSitios = null,
   searchSitios = null,
+  searchTecnicos = null,
   filtroDemora = '',
   proyecto = 'todos',
   page = 1,
@@ -183,7 +221,7 @@ export async function fetchObservaciones({
     .from('observaciones')
     .select('id_obs,hito,id_sitio,protocolo,subsistema,detalle,item,sub_item,estado_gilat,estado_covepa,estado_pronatel,comentario_covepa,fecha_subsanacion,revisor,justificacion_demora,fecha_registro_demora,tiempo_ejecucion_real,tiempo_ejecucion_demora,tecnico_ejecutor', { count: 'exact' })
 
-  query = applyQueryFilters(query, { search, protocolo, estadoCovepa, idSitio, idSitios, searchSitios, filtroDemora, proyecto })
+  query = applyQueryFilters(query, { search, protocolo, estadoCovepa, idSitio, idSitios, searchSitios, searchTecnicos, filtroDemora, proyecto })
 
   const from = (page - 1) * pageSize
   const to = from + pageSize - 1
@@ -208,7 +246,11 @@ export async function fetchObservaciones({
   }
 
   const dbCol = validDbCols[sortBy] || 'id_obs'
-  query = query.order(dbCol, { ascending: isAsc, nullsFirst: false }).range(from, to)
+  query = query.order(dbCol, { ascending: isAsc, nullsFirst: false })
+  if (dbCol !== 'id_obs') {
+    query = query.order('id_obs', { ascending: true })
+  }
+  query = query.range(from, to)
 
   let { data, count, error } = await query
   if (error && (error.code === 'PGRST204' || error.message?.includes('tiempo_ejecucion') || error.message?.includes('tecnico_ejecutor'))) {
@@ -216,8 +258,12 @@ export async function fetchObservaciones({
     let fallbackQuery = supabase
       .from('observaciones')
       .select('id_obs,hito,id_sitio,protocolo,subsistema,detalle,item,sub_item,estado_gilat,estado_covepa,estado_pronatel,comentario_covepa,fecha_subsanacion,revisor,justificacion_demora', { count: 'exact' })
-    fallbackQuery = applyQueryFilters(fallbackQuery, { search, protocolo, estadoCovepa, idSitio, idSitios, searchSitios, filtroDemora, proyecto })
-    const res = await fallbackQuery.order(dbCol, { ascending: isAsc, nullsFirst: false }).range(from, to)
+    fallbackQuery = applyQueryFilters(fallbackQuery, { search, protocolo, estadoCovepa, idSitio, idSitios, searchSitios, searchTecnicos, filtroDemora, proyecto })
+    fallbackQuery = fallbackQuery.order(dbCol, { ascending: isAsc, nullsFirst: false })
+    if (dbCol !== 'id_obs') {
+      fallbackQuery = fallbackQuery.order('id_obs', { ascending: true })
+    }
+    const res = await fallbackQuery.range(from, to)
     data = res.data
     count = res.count
     error = res.error
@@ -317,7 +363,15 @@ export async function fetchFiltrosObservaciones(forceRefresh = false) {
       'CAMARAS Y SENSORES',
       'Climatización',
       'COBERTURA',
-      'Energia'
+      'Energia',
+      'Enlace Microondas',
+      'HOTSPOT',
+      'IAO',
+      'Networking',
+      'OBRA CIVIL',
+      'Seguridad Física',
+      'SHELTER',
+      'SPAT'
     ]
 
     const estadosOficiales = [
@@ -445,7 +499,7 @@ export async function fetchResumenPorSitio(filters = {}) {
   const resumen = {}
   for (const row of data) {
     if (!resumen[row.id_sitio]) {
-      resumen[row.id_sitio] = { total: 0, pendientes: 0, solicitando: 0, descartadas: 0, subsanadas: 0, validadas: 0, prevalidadas: 0, criticas: 0, enRevision: 0, rechazadas: 0 }
+      resumen[row.id_sitio] = { total: 0, pendientes: 0, solicitando: 0, documentacion: 0, descartadas: 0, subsanadas: 0, validadas: 0, prevalidadas: 0, criticas: 0, enRevision: 0, rechazadas: 0 }
     }
     const r = resumen[row.id_sitio]
     r.total++
@@ -456,6 +510,7 @@ export async function fetchResumenPorSitio(filters = {}) {
     else if (rawSt === 'Crítico' || rawSt === 'Critico') st = 'Crítico'
     else if (rawSt === 'Pre-validado' || rawSt === 'Pre-Validado' || rawSt === 'Prevalidado') st = 'Pre-validado'
     else if (rawSt === 'Solicitando Revision' || rawSt === 'Solicitando Revisión') st = 'Solicitando Revisión'
+    else if (rawSt === 'Documentación' || rawSt === 'Documentacion') st = 'Documentación'
     else if (rawSt === 'En Revision' || rawSt === 'En Revisión') st = 'En Revision'
     else if (rawSt === 'Validado' || rawSt === 'Enviado') st = 'Validado'
     else if (rawSt === 'Rechazado') st = 'Rechazado'
@@ -470,6 +525,8 @@ export async function fetchResumenPorSitio(filters = {}) {
       r.prevalidadas++
     } else if (st === 'Solicitando Revisión') {
       r.solicitando++
+    } else if (st === 'Documentación') {
+      r.documentacion++
     } else if (st === 'En Revision') {
       r.enRevision++
     } else if (st === 'Validado') {

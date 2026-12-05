@@ -195,6 +195,12 @@ export default function Programacion() {
   const handleOpenTimelineCuadrilla = useCallback((cuadGroup, customFecha = null) => {
     const fechaVal = customFecha || toLocalDateString(currentDate)
     const siteIds = (cuadGroup?.sitios || []).map(s => s.id_sitio).filter(Boolean)
+    const teamMembers = (cuadGroup?.team || [])
+      .map(m => m?.nombre_completo)
+      .filter(Boolean)
+    const defaultMembers = DEFAULT_CUADRILLAS_CONFIG[cuadGroup?.cuadrilla]?.tecnicosNombres || []
+    const integrantes = teamMembers.length > 0 ? teamMembers : defaultMembers
+
     const tecPrincipal = cuadGroup?.team?.[0] || {
       id: cuadGroup?.cuadrilla,
       nombre_completo: cuadGroup?.tecnicos || cuadGroup?.cuadrilla,
@@ -204,6 +210,7 @@ export default function Programacion() {
     setSelectedTimelineTecnico({
       tecnico: tecPrincipal,
       cuadrilla: cuadGroup?.cuadrilla,
+      integrantes,
       fecha: fechaVal,
       siteIds
     })
@@ -1609,6 +1616,7 @@ export default function Programacion() {
         <ModalTimelineTecnico
           tecnico={selectedTimelineTecnico.tecnico}
           cuadrilla={selectedTimelineTecnico.cuadrilla}
+          integrantes={selectedTimelineTecnico.integrantes || []}
           fecha={selectedTimelineTecnico.fecha}
           siteIds={selectedTimelineTecnico.siteIds}
           onClose={() => setSelectedTimelineTecnico(null)}

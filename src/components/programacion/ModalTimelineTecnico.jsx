@@ -1,22 +1,23 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import {
-  Clock, X, MapPin, User, ShieldCheck, ChevronLeft, ChevronRight,
-  TrendingUp, RefreshCw, AlertCircle, Filter, CheckCircle2, MessageSquare,
-  ArrowRight, Calendar, Sparkles
+  Clock, X, MapPin, Users, RefreshCw, MessageSquare, ArrowRight
 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { getTimelineActividadTecnico } from '../../services/actividadService'
+import { DEFAULT_CUADRILLAS_CONFIG } from '../../services/personalService'
+import { formatPrimerNombrePrimerApellido } from '../../utils/helpers'
 import { usePresentationMode } from '../../context/PresentationContext'
 
 /**
- * Modal Ejecutivo: Línea de Actividad Horizontal del Técnico
+ * Modal Ejecutivo: Línea de Actividad Horizontal de la Cuadrilla
  * Muestra visualmente a lo largo de un carril horizontal en qué momento exacto
- * el técnico ha estado pidiendo validaciones y moviendo observaciones.
+ * la cuadrilla ha estado pidiendo validaciones y moviendo observaciones.
  * Cumple con el estándar tipográfico Inter y la Regla 1 (LOCALIDAD al lado de CÓDIGO DE SITIO).
  */
 export default function ModalTimelineTecnico({
   tecnico,
   cuadrilla,
+  integrantes = [],
   fecha,
   siteIds = [],
   onClose,
@@ -27,12 +28,32 @@ export default function ModalTimelineTecnico({
 
   const [loading, setLoading] = useState(true)
   const [errorMsg, setErrorMsg] = useState('')
-  const [timelineData, setTimelineData] = useState({ events: [], summary: { total: 0, solicitudes: 0, sitiosCount: 0, ultimaHora: '—' } })
-  const [filterTipo, setFilterTipo] = useState('ALL') // 'ALL' | 'SOLICITUDES'
-  const [sortOrder, setSortOrder] = useState('ASC') // 'ASC' (mañana -> tarde) | 'DESC' (recientes primero)
+  const [timelineData, setTimelineData] = useState({
+    events: [],
+    summary: { total: 0, solicitudes: 0, sitiosCount: 0, ultimaHora: '—', ultimaSolicitud: null, solicitudesPorLugar: [] }
+  })
   const [selectedEvent, setSelectedEvent] = useState(null)
 
+  const cuadrillaOficial = cuadrilla || tecnico?.cuadrilla || 'CUADRILLA'
   const nombreTecnico = tecnico?.nombre_completo || 'Técnico'
+
+  // Resolver lista completa y sin duplicados de las personas de la cuadrilla
+  const personasCuadrilla = useMemo(() => {
+    const rawList = Array.isArray(integrantes) && integrantes.length > 0
+      ? integrantes
+      : (DEFAULT_CUADRILLAS_CONFIG[cuadrillaOficial]?.tecnicosNombres || (tecnico?.nombre_completo ? [tecnico.nombre_completo] : []))
+    const seen = new Set()
+    const clean = []
+    rawList.forEach(n => {
+      const short = formatPrimerNombrePrimerApellido(n) || String(n || '').trim()
+      const key = short.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      if (short && !seen.has(key) && !short.toUpperCase().startsWith('CUADRILLA')) {
+        seen.add(key)
+        clean.push(short)
+      }
+    })
+    return clean
+  }, [integrantes, cuadrillaOficial, tecnico])
 
   // Cargar datos de la línea de tiempo
   const loadTimeline = async () => {
@@ -43,11 +64,11 @@ export default function ModalTimelineTecnico({
         nombreTecnico,
         fecha,
         siteIds,
-        cuadrilla: cuadrilla || tecnico?.cuadrilla
+        cuadrilla: cuadrillaOficial
       })
       setTimelineData(res)
       if (res.events.length > 0) {
-        setSelectedEvent(res.events[res.events.length - 1]) // seleccionar el último por defecto
+        setSelectedEvent(res.events[res.events.length - 1])
       } else {
         setSelectedEvent(null)
       }
@@ -92,35 +113,20 @@ export default function ModalTimelineTecnico({
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [onClose])
 
-  // Desplazamiento horizontal con botones de navegación
-  const handleScrollLeft = () => {
-    if (trackRef.current) {
-      trackRef.current.scrollBy({ left: -340, behavior: 'smooth' })
-    }
-  }
-
-  const handleScrollRight = () => {
-    if (trackRef.current) {
-      trackRef.current.scrollBy({ left: 340, behavior: 'smooth' })
-    }
-  }
-
-  // Filtrado y ordenamiento de eventos en memoria
+  // Eventos cronológicos deduplicados (de mañana a tarde) y autodesplazamiento al más reciente
   const displayedEvents = useMemo(() => {
-    let list = timelineData.events || []
-
-    if (filterTipo === 'SOLICITUDES') {
-      list = list.filter(e => e.isSolicitud || e.estado === 'Solicitando Revisión')
-    }
-
-    const sorted = [...list].sort((a, b) => {
+    return [...(timelineData.events || [])].sort((a, b) => {
       const ta = new Date(a.timestamp).getTime() || 0
       const tb = new Date(b.timestamp).getTime() || 0
-      return sortOrder === 'ASC' ? ta - tb : tb - ta
+      return ta - tb
     })
+  }, [timelineData.events])
 
-    return sorted
-  }, [timelineData.events, filterTipo, sortOrder])
+  useEffect(() => {
+    if (!loading && displayedEvents.length > 0 && trackRef.current) {
+      trackRef.current.scrollLeft = trackRef.current.scrollWidth
+    }
+  }, [loading, displayedEvents.length])
 
   // Formato legible de fecha
   const formattedDate = useMemo(() => {
@@ -232,33 +238,27 @@ export default function ModalTimelineTecnico({
                   </span>
                 </div>
                 <div className="prog-details-site-meta-pills">
-                  {!presentationMode && (
-                    <span className="meta-pill" style={{ background: '#003060', color: '#ffffff', borderColor: '#003060', fontWeight: 'var(--fw-bold)' }}>
-                      👤 {nombreTecnico}
-                    </span>
-                  )}
-                  {cuadrilla && (
-                    <span className="meta-pill" style={{ background: '#e0f2fe', color: '#0369a1', borderColor: '#bae6fd', fontWeight: 'var(--fw-bold)' }}>
-                      🛡️ {cuadrilla}
+                  <span className="meta-pill" style={{ background: '#003060', color: '#ffffff', borderColor: '#003060', fontWeight: 'var(--fw-bold)' }}>
+                    🛡️ {cuadrillaOficial}
+                  </span>
+                  {!presentationMode && personasCuadrilla.length > 0 && (
+                    <span className="meta-pill" style={{ background: '#e0f2fe', color: '#0369a1', borderColor: '#bae6fd', fontWeight: 'var(--fw-bold)', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                      <Users size={12} />
+                      <span>{personasCuadrilla.join(' · ')}</span>
                     </span>
                   )}
                   {timelineData.summary.ultimaSolicitud ? (
                     <span className="meta-pill" style={{ background: '#fef3c7', color: '#b45309', borderColor: '#fde68a', fontWeight: 'var(--fw-bold)' }}>
-                      ⏳ Última solicitud de revisión: <strong>{timelineData.summary.ultimaSolicitud.timeAgo}</strong> ({timelineData.summary.ultimaSolicitud.hora})
+                      ⏳ Última solicitud: <strong>{timelineData.summary.ultimaSolicitud.timeAgo}</strong> ({timelineData.summary.ultimaSolicitud.hora})
                     </span>
                   ) : (
                     <span className="meta-pill" style={{ background: '#f8fafc', color: '#64748b', borderColor: '#e2e8f0' }}>
-                      ⏳ Sin solicitudes de revisión hoy
+                      ⏳ Sin solicitudes hoy
                     </span>
                   )}
                   <span className="meta-pill" style={{ fontVariantNumeric: 'tabular-nums' }}>
-                    <strong>{timelineData.summary.solicitudes}</strong> {timelineData.summary.solicitudes === 1 ? 'solicitud' : 'solicitudes'}
+                    Total solicitudes: <strong>{timelineData.summary.solicitudes}</strong>
                   </span>
-                  {timelineData.summary.sitiosCount > 0 && (
-                    <span className="meta-pill" style={{ fontVariantNumeric: 'tabular-nums' }}>
-                      📍 {timelineData.summary.sitiosCount} {timelineData.summary.sitiosCount === 1 ? 'sitio activo' : 'sitios activos'}
-                    </span>
-                  )}
                 </div>
               </div>
             </div>
@@ -288,79 +288,54 @@ export default function ModalTimelineTecnico({
           </div>
         </div>
 
-        {/* Barra de Filtros y Controles del Timeline */}
-        <div className="prog-timeline-ctrl-bar">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-            {/* Filtro de Tipo */}
-            <div className="prog-timeline-btn-group">
-              <button
-                type="button"
-                className={`prog-timeline-toggle-btn ${filterTipo === 'ALL' ? 'active' : ''}`}
-                onClick={() => setFilterTipo('ALL')}
-              >
-                Todos los eventos ({timelineData.events.length})
-              </button>
-              <button
-                type="button"
-                className={`prog-timeline-toggle-btn ${filterTipo === 'SOLICITUDES' ? 'active' : ''}`}
-                onClick={() => setFilterTipo('SOLICITUDES')}
-                style={filterTipo === 'SOLICITUDES' ? { background: '#fef3c7', color: '#b45309', borderColor: '#f59e0b' } : undefined}
-              >
-                ⏳ Solo Solicitudes ({timelineData.summary.solicitudes})
-              </button>
-            </div>
-
-            {/* Orden Cronológico */}
-            <div className="prog-timeline-btn-group">
-              <button
-                type="button"
-                className={`prog-timeline-toggle-btn ${sortOrder === 'ASC' ? 'active' : ''}`}
-                onClick={() => setSortOrder('ASC')}
-                title="De la mañana hacia la tarde"
-              >
-                Mañana ➔ Tarde
-              </button>
-              <button
-                type="button"
-                className={`prog-timeline-toggle-btn ${sortOrder === 'DESC' ? 'active' : ''}`}
-                onClick={() => setSortOrder('DESC')}
-                title="Más recientes primero"
-              >
-                Recientes primero
-              </button>
-            </div>
-          </div>
-
-          {/* Flechas de Desplazamiento Horizontal */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-            <span style={{ fontSize: 'var(--text-2xs)', color: 'var(--text-muted)' }}>
-              Navegar carril:
+        {/* Resumen de Solicitudes Realizadas por Lugar (Código de Sitio · Localidad) */}
+        {(timelineData.summary.solicitudesPorLugar || []).length > 0 && (
+          <div className="prog-timeline-ctrl-bar" style={{ justifyContent: 'flex-start', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <span style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--fw-bold)', color: '#003060', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+              <MapPin size={13} color="#0284c7" />
+              <span>Solicitudes por lugar:</span>
             </span>
-            <button
-              type="button"
-              className="prog-timeline-arrow-btn"
-              onClick={handleScrollLeft}
-              title="Desplazar hacia la izquierda"
-            >
-              <ChevronLeft size={16} />
-            </button>
-            <button
-              type="button"
-              className="prog-timeline-arrow-btn"
-              onClick={handleScrollRight}
-              title="Desplazar hacia la derecha"
-            >
-              <ChevronRight size={16} />
-            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+              {(timelineData.summary.solicitudesPorLugar || []).map(item => (
+                <span
+                  key={item.id_sitio}
+                  className="meta-pill"
+                  style={{
+                    background: item.count > 0 ? '#f0f9ff' : '#f8fafc',
+                    borderColor: item.count > 0 ? '#7dd3fc' : '#e2e8f0',
+                    color: item.count > 0 ? '#003060' : '#64748b',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '0.25rem 0.6rem',
+                    fontVariantNumeric: 'tabular-nums'
+                  }}
+                >
+                  <strong>{item.id_sitio}{item.localidad ? ` · ${item.localidad}` : ''}</strong>
+                  <span
+                    style={{
+                      background: item.count > 0 ? '#0284c7' : '#cbd5e1',
+                      color: '#ffffff',
+                      borderRadius: '999px',
+                      padding: '1px 7px',
+                      fontSize: 'var(--text-2xs)',
+                      fontWeight: 'var(--fw-bold)'
+                    }}
+                  >
+                    {item.count} {item.count === 1 ? 'solicitud' : 'solicitudes'}
+                  </span>
+                </span>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Cuerpo del Modal: Carril Horizontal */}
         <div className="prog-details-modal-body prog-timeline-modal-body">
           {loading ? (
             <div className="modal-state-msg">
               <RefreshCw size={24} className="spin" color="#0284c7" />
-              <span>Consultando línea de actividad cronológica de {nombreTecnico}...</span>
+              <span>Consultando línea de actividad de {cuadrillaOficial}...</span>
             </div>
           ) : errorMsg ? (
             <div className="modal-state-msg error">{errorMsg}</div>
@@ -371,20 +346,8 @@ export default function ModalTimelineTecnico({
                 Sin solicitudes de validación registradas
               </p>
               <span style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', maxWidth: '420px', textAlign: 'center' }}>
-                {filterTipo === 'SOLICITUDES'
-                  ? 'No hay registros en estado "Solicitando Revisión" para este técnico en la fecha.'
-                  : 'No se encontraron eventos o cambios de estado para la fecha seleccionada.'}
+                No se encontraron eventos o solicitudes de revisión para {cuadrillaOficial} en la fecha seleccionada.
               </span>
-              {filterTipo === 'SOLICITUDES' && timelineData.events.length > 0 && (
-                <button
-                  type="button"
-                  className="btn-reset-filter primary"
-                  onClick={() => setFilterTipo('ALL')}
-                  style={{ marginTop: '0.75rem' }}
-                >
-                  Ver todos los eventos ({timelineData.events.length})
-                </button>
-              )}
             </div>
           ) : (
             <div className="prog-timeline-h-container">

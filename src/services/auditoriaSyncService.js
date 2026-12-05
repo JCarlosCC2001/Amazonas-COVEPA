@@ -22,7 +22,7 @@ import { supabase } from '../lib/supabase'
 import { asegurarProgramacionSitio } from './programacionService'
 import { ASIGNACIONES_BASE } from './sitiosService'
 import { getPeruISOString } from '../utils/helpers'
-import { resolveTecnicoAndCuadrilla, resolveCuadrillaDeSitio, resolverIdPersonalTecnico } from '../shared/reportesCore.js'
+import { resolveTecnicoAndCuadrilla, resolveCuadrillaDeSitio, resolverIdPersonalTecnico, resolverNombreTecnico } from '../shared/reportesCore.js'
 
 /**
  * Catálogo estricto de los estados oficiales permitidos por la integración
@@ -233,84 +233,128 @@ export function esNombreGenerico(nombre) {
   )
 }
 
+const COMENTARIO_SINTETICO_TRIGGER = 'Solicitud de revisión técnica enviada desde campo'
+
+function esUuidStr(val) {
+  return typeof val === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val.trim())
+}
+
+function normalizarUsuarioEvento(rawNombre) {
+  if (!rawNombre) return rawNombre
+  const trimmed = String(rawNombre).trim()
+  if (esUuidStr(trimmed)) {
+    const resolved = resolverNombreTecnico(trimmed)
+    return (resolved && resolved !== trimmed) ? resolved : 'Técnico de Campo (App Fotos)'
+  }
+  return trimmed
+}
+
+function limpiarComentarioSintetico(com) {
+  if (!com) return null
+  const trimmed = String(com).trim()
+  if (!trimmed || trimmed === COMENTARIO_SINTETICO_TRIGGER) return null
+  return trimmed
+}
+
 /**
- * Deduplica eventos de historial consecutivos con el mismo estado nuevo
- * ocurridos en una misma ráfaga de tiempo (<= 30 minutos).
- * Si uno de los eventos tiene el nombre real del técnico (ej. Juan Castro Torres)
- * y el otro es genérico (ej. Técnico de Campo (App Fotos)), conserva el nombre real.
+ * Deduplica eventos de historial consecutivos por observación (`id_obs`) con el mismo estado nuevo
+ * ocurridos en una misma ráfaga de tiempo (<= 30 minutos) sin cambio de estado intermedio.
+ * Si uno de los eventos tiene el nombre real del técnico (ej. Daniel Javier Antonio)
+ * y el otro es genérico (ej. Técnico de Campo (App Fotos)) o UUID, conserva el nombre real
+ * y preserva `estado_anterior` no nulo.
  */
 export function deduplicarHistorialEventos(eventos) {
-  if (!Array.isArray(eventos) || eventos.length <= 1) return eventos || []
+  if (!Array.isArray(eventos) || eventos.length === 0) return []
 
   const resultado = []
+  // Índice en `resultado` del último evento conservado para cada observación
+  const lastIdxByObs = new Map()
 
   for (let i = 0; i < eventos.length; i++) {
-    const cur = eventos[i]
-    if (resultado.length === 0) {
+    const rawCur = eventos[i]
+    if (!rawCur) continue
+
+    const cur = {
+      ...rawCur,
+      usuario_nombre: normalizarUsuarioEvento(rawCur.usuario_nombre)
+    }
+
+    const obsKey = cur.id_obs || '__single__'
+    const prevIdx = lastIdxByObs.get(obsKey)
+
+    if (prevIdx === undefined) {
+      lastIdxByObs.set(obsKey, resultado.length)
       resultado.push(cur)
       continue
     }
 
-    const prev = resultado[resultado.length - 1]
-    const mismoEstadoNuevo = normalizarEstadoOficial(cur.estado_nuevo) === normalizarEstadoOficial(prev.estado_nuevo)
+    const prev = resultado[prevIdx]
+    const stCurNorm = normalizarEstadoOficial(cur.estado_nuevo)
+    const stPrevNorm = normalizarEstadoOficial(prev.estado_nuevo)
+    const mismoEstadoNuevo = stCurNorm === stPrevNorm
 
     if (mismoEstadoNuevo) {
       const diffMs = Math.abs(new Date(cur.created_at) - new Date(prev.created_at))
-      // Si ocurrieron con menos de 30 minutos de diferencia (ráfaga o sincronización duplicada)
+      // Si ocurrieron con menos de 30 minutos de diferencia sin otro estado intermedio para ese id_obs
       if (isNaN(diffMs) || diffMs <= 30 * 60 * 1000) {
-        const esSolRev = normalizarEstadoOficial(cur.estado_nuevo) === 'Solicitando Revisión'
+        const esSolRev = stCurNorm === 'Solicitando Revisión'
         const prevEsGilat = esSolRev && esRevisorGilat(prev.usuario_nombre)
         const curEsGilat = esSolRev && esRevisorGilat(cur.usuario_nombre)
 
         const prevEsGen = esNombreGenerico(prev.usuario_nombre) || prevEsGilat
         const curEsGen = esNombreGenerico(cur.usuario_nombre) || curEsGilat
 
+        const comentarioReal = esSolRev
+          ? (limpiarComentarioSintetico(cur.comentario) || limpiarComentarioSintetico(prev.comentario))
+          : (cur.comentario || prev.comentario || null)
+
+        const estadoAntFusionado = prev.estado_anterior || cur.estado_anterior || null
+
         if (prevEsGen && !curEsGen) {
-          // Reemplazar prev por cur porque cur tiene el nombre real del técnico
-          resultado[resultado.length - 1] = {
+          // Priorizar `cur` porque trae el nombre real del técnico de campo
+          resultado[prevIdx] = {
+            ...prev,
             ...cur,
-            comentario: cur.comentario || prev.comentario || null,
-            created_at: cur.created_at || prev.created_at
+            estado_anterior: estadoAntFusionado,
+            comentario: comentarioReal,
+            created_at: prev.created_at || cur.created_at
           }
         } else if (!prevEsGen && curEsGen) {
-          // Conservar prev que ya tiene el nombre real, pero transferir comentario si prev no tenía
-          if (!prev.comentario && cur.comentario) {
-            resultado[resultado.length - 1] = {
-              ...prev,
-              comentario: cur.comentario
-            }
+          // Conservar `prev` (ya tiene nombre real) completando estado_anterior / comentario real
+          resultado[prevIdx] = {
+            ...prev,
+            estado_anterior: estadoAntFusionado,
+            comentario: limpiarComentarioSintetico(prev.comentario) || comentarioReal
           }
         } else {
-          // Ambos genéricos o ambos con nombre: si prev es auditor Gilat en Solicitando Revisión, priorizar cur
-          if (prevEsGilat && !curEsGilat) {
-            resultado[resultado.length - 1] = {
-              ...cur,
-              comentario: cur.comentario || prev.comentario || null
-            }
-          } else if (!prev.comentario && cur.comentario) {
-            resultado[resultado.length - 1] = {
-              ...prev,
-              comentario: cur.comentario
-            }
+          // Ambos con nombre real (ej. reintento de App Fotos) o ambos genéricos: fusionar en 1 solo
+          const chosenUser = (prevEsGilat && !curEsGilat)
+            ? cur.usuario_nombre
+            : (cur.usuario_nombre && cur.usuario_nombre.length > (prev.usuario_nombre || '').length ? cur.usuario_nombre : prev.usuario_nombre)
+          resultado[prevIdx] = {
+            ...prev,
+            usuario_nombre: chosenUser,
+            estado_anterior: estadoAntFusionado,
+            comentario: comentarioReal
           }
         }
-        continue // Omitir duplicado
+        continue // Omitir fila duplicada
       }
     }
 
+    lastIdxByObs.set(obsKey, resultado.length)
     resultado.push(cur)
   }
 
-  // Sanitizar cualquier evento de 'Solicitando Revisión' que haya quedado con nombre de auditor Gilat
-  // (Un auditor de Gilat nunca solicita revisión técnica desde campo)
+  // Sanitizar cualquier evento de 'Solicitando Revisión' que haya quedado con auditor Gilat o comentario sintético
   return resultado.map(ev => {
-    if (normalizarEstadoOficial(ev.estado_nuevo) === 'Solicitando Revisión' && esRevisorGilat(ev.usuario_nombre)) {
-      return {
-        ...ev,
-        usuario_nombre: 'Técnico de Campo (App Fotos)'
-      }
+    const isSol = normalizarEstadoOficial(ev.estado_nuevo) === 'Solicitando Revisión'
+    if (!isSol) return ev
+    return {
+      ...ev,
+      usuario_nombre: esRevisorGilat(ev.usuario_nombre) ? 'Técnico de Campo (App Fotos)' : ev.usuario_nombre,
+      comentario: limpiarComentarioSintetico(ev.comentario)
     }
-    return ev
   })
 }
 

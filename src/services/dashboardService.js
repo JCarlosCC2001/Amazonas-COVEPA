@@ -578,6 +578,10 @@ export async function getDashboardProjectOverview(forceRefresh = false) {
       // Mantener fallback de DEFAULT_CUADRILLAS_CONFIG
     }
 
+    let documentacion = 0
+    let prevalidadas = 0
+    let criticas = 0
+
     // Procesar observaciones con normalización canónica compartida
     allRows.forEach(row => {
       const rawSt = (row.estado_covepa || '').trim()
@@ -587,6 +591,12 @@ export async function getDashboardProjectOverview(forceRefresh = false) {
         solicitando++
       } else if (st === 'En Revisión') {
         enRevision++
+      } else if (st === 'Documentación') {
+        documentacion++
+      } else if (st === 'Pre-validado') {
+        prevalidadas++
+      } else if (st === 'Crítico') {
+        criticas++
       } else if (st === 'Descartado') {
         descartadas++
       } else if (st === 'Rechazado') {
@@ -605,6 +615,9 @@ export async function getDashboardProjectOverview(forceRefresh = false) {
         s.total++
         if (st === 'Solicitando Revisión') s.solicitando++
         else if (st === 'En Revisión') s.enRevision++
+        else if (st === 'Documentación') s.documentacion = (s.documentacion || 0) + 1
+        else if (st === 'Pre-validado') s.prevalidadas = (s.prevalidadas || 0) + 1
+        else if (st === 'Crítico') s.criticas = (s.criticas || 0) + 1
         else if (st === 'Descartado') s.descartadas++
         else if (st === 'Rechazado') s.rechazadas++
         else if (st === 'Validado') s.subsanadas++
@@ -618,6 +631,9 @@ export async function getDashboardProjectOverview(forceRefresh = false) {
         g.total++
         if (st === 'Solicitando Revisión') g.solicitando++
         else if (st === 'En Revisión') g.enRevision++
+        else if (st === 'Documentación') g.documentacion = (g.documentacion || 0) + 1
+        else if (st === 'Pre-validado') g.prevalidadas = (g.prevalidadas || 0) + 1
+        else if (st === 'Crítico') g.criticas = (g.criticas || 0) + 1
         else if (st === 'Descartado') g.descartadas++
         else if (st === 'Rechazado') g.rechazadas++
         else if (st === 'Validado') g.subsanadas++

@@ -2,7 +2,7 @@ import { supabase, handleSupabaseAuthError } from '../lib/supabase.js'
 import { fetchPersonal, DEFAULT_CUADRILLAS_CONFIG } from './personalService.js'
 import { ASIGNACIONES_BASE } from './sitiosService.js'
 import { toLocalDateString } from '../utils/helpers.js'
-import { resolveCuadrillaDeSitio } from '../shared/reportesCore.js'
+import { resolveCuadrillaDeSitio, normalizarEstadoObservacion } from '../shared/reportesCore.js'
 
 // ────────────────────────────────────────────────────────────
 // 1. Obtener la lista de todo el personal activo (técnicos, conductores, supervisores)
@@ -363,34 +363,29 @@ export async function getSitiosObservacionesResumen(sitiosIds = []) {
 
   const resumen = {}
   uniqueIds.forEach(id => {
-    resumen[id] = { total: 0, validadas: 0, subsanadas: 0, descartadas: 0, solicitando: 0, enRevision: 0, rechazadas: 0, pendientes: 0, documentacion: 0 }
+    resumen[id] = { total: 0, validadas: 0, prevalidadas: 0, subsanadas: 0, descartadas: 0, criticas: 0, solicitando: 0, enRevision: 0, rechazadas: 0, pendientes: 0, documentacion: 0 }
   })
 
   ;(data || []).forEach(row => {
     if (!resumen[row.id_sitio]) {
-      resumen[row.id_sitio] = { total: 0, validadas: 0, subsanadas: 0, descartadas: 0, solicitando: 0, enRevision: 0, rechazadas: 0, pendientes: 0, documentacion: 0 }
+      resumen[row.id_sitio] = { total: 0, validadas: 0, prevalidadas: 0, subsanadas: 0, descartadas: 0, criticas: 0, solicitando: 0, enRevision: 0, rechazadas: 0, pendientes: 0, documentacion: 0 }
     }
     const s = resumen[row.id_sitio]
     s.total++
 
-    const rawSt = row.estado_covepa ? row.estado_covepa.trim() : null
-    let st = 'Pendiente'
-    if (rawSt === 'Documentación' || rawSt === 'Documentacion') st = 'Documentación'
-    else if (rawSt === 'Descartado') st = 'Descartado'
-    else if (rawSt === 'Solicitando Revision' || rawSt === 'Solicitando Revisión') st = 'Solicitando Revisión'
-    else if (rawSt === 'En Revision' || rawSt === 'En Revisión') st = 'En Revision'
-    else if (rawSt === 'Validado' || rawSt === 'Enviado') st = 'Validado'
-    else if (rawSt === 'Rechazado') st = 'Rechazado'
-    else if (rawSt === 'Pendiente') st = 'Pendiente'
-    else if (row.fecha_subsanacion) st = 'Validado'
+    const st = normalizarEstadoObservacion(row.estado_covepa, Boolean(row.fecha_subsanacion))
 
     if (st === 'Descartado') {
       s.descartadas++
+    } else if (st === 'Crítico') {
+      s.criticas++
+    } else if (st === 'Pre-validado') {
+      s.prevalidadas++
     } else if (st === 'Documentación') {
       s.documentacion = (s.documentacion || 0) + 1
     } else if (st === 'Solicitando Revisión') {
       s.solicitando++
-    } else if (st === 'En Revision') {
+    } else if (st === 'En Revisión') {
       s.enRevision++
     } else if (st === 'Validado') {
       s.validadas++
@@ -410,7 +405,7 @@ export async function getSitiosObservacionesResumen(sitiosIds = []) {
 // ────────────────────────────────────────────────────────────
 export async function getObservacionesSitioDetalle(idSitio) {
   // Intentar traer campos con comentario_inicial, revisor, protocolo, subsistema, demoras y tiempos
-  const selectConRevisor = 'id_obs, id_sitio, protocolo, subsistema, detalle, comentario_inicial, acuerdo_subsanacion, estado_covepa, fecha_subsanacion, comentario_covepa, revisor, justificacion_demora, fecha_registro_demora, tiempo_ejecucion_real, tiempo_ejecucion_demora'
+  const selectConRevisor = 'id_obs, id_sitio, protocolo, subsistema, detalle, comentario_inicial, acuerdo_subsanacion, estado_covepa, fecha_subsanacion, comentario_covepa, revisor, justificacion_demora, fecha_registro_demora, tiempo_ejecucion_real, tiempo_ejecucion_demora, tecnico_ejecutor'
   const selectConValidador = 'id_obs, id_sitio, protocolo, subsistema, detalle, comentario_inicial, acuerdo_subsanacion, estado_covepa, fecha_subsanacion, comentario_covepa, validado_por, justificacion_demora'
   const selectSinRevisor = 'id_obs, id_sitio, protocolo, subsistema, detalle, comentario_inicial, acuerdo_subsanacion, estado_covepa, fecha_subsanacion, comentario_covepa, justificacion_demora'
 
@@ -420,7 +415,7 @@ export async function getObservacionesSitioDetalle(idSitio) {
     .eq('id_sitio', idSitio)
     .order('id_obs', { ascending: true })
 
-  if (error && (error.code === 'PGRST204' || error.message?.includes('tiempo_ejecucion'))) {
+  if (error && (error.code === 'PGRST204' || error.message?.includes('tiempo_ejecucion') || error.message?.includes('tecnico_ejecutor'))) {
     const fallbackTiempos = await supabase
       .from('observaciones')
       .select('id_obs, id_sitio, protocolo, subsistema, detalle, comentario_inicial, acuerdo_subsanacion, estado_covepa, fecha_subsanacion, comentario_covepa, revisor, justificacion_demora')

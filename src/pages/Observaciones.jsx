@@ -1118,9 +1118,12 @@ function SitioAcordeon({ sitio, stats, filtros, sitioInfo, onSelectObs, gilatOpt
             {stats.pendientes > 0 && <span className="pill pill-yellow">{stats.pendientes} pendientes</span>}
             {stats.solicitando > 0 && <span className="pill pill-blue">{stats.solicitando} solicitando</span>}
             {stats.enRevision > 0 && <span className="pill pill-blue">{stats.enRevision} en revisión</span>}
+            {stats.documentacion > 0 && <span className="pill pill-purple">{stats.documentacion} documentación</span>}
+            {stats.prevalidadas > 0 && <span className="pill pill-green">{stats.prevalidadas} pre-validadas</span>}
             {stats.enviadas > 0 && <span className="pill pill-purple">{stats.enviadas} subidas</span>}
             {stats.validadas > 0 && <span className="pill pill-green">{stats.validadas} validadas</span>}
             {stats.rechazadas > 0 && <span className="pill pill-red">{stats.rechazadas} rechazadas</span>}
+            {stats.criticas > 0 && <span className="pill pill-red">{stats.criticas} críticas</span>}
             {stats.descartadas > 0 && <span className="pill pill-dark">{stats.descartadas} descartadas</span>}
           </div>
         </div>

@@ -22,7 +22,7 @@ import { useAuth } from '../../hooks/useAuth'
 import ModalConfirmacionEstado, { esEstadoProtegido, esEstadoRequiereConfirmacion } from '../shared/ModalConfirmacionEstado'
 import ModalDesignarTecnico from '../shared/ModalDesignarTecnico'
 import { hasMeaningfulText, getPeruDateStr, getPeruISOString, getInitials, getCargoClass, formatPrimerNombrePrimerApellido } from '../../utils/helpers'
-import { resolveCuadrillaDeSitio } from '../../shared/reportesCore.js'
+import { resolveCuadrillaDeSitio, normalizarEstadoObservacion, resolverNombreTecnico } from '../../shared/reportesCore.js'
 import { supabase } from '../../lib/supabase'
 // SUBCOMPONENTE: Modal Detalle de Programación y Observaciones
 // Ventana emergente centrada con edición, eliminación, gestión de observaciones
@@ -622,27 +622,32 @@ export default function ModalDetallesProgramacion({
     setCurrentSitioId(newSitioId)
   }
 
-  // Resumen del sitio actual
+  // Resumen del sitio actual (10 medidores: Total + los 9 estados oficiales de COVEPA)
   const stats = useMemo(() => {
     let tot = observaciones.length
-    let validadas = 0
-    let descartadas = 0
     let pendientes = 0
     let solicitando = 0
     let enRevision = 0
+    let documentacion = 0
+    let prevalidadas = 0
+    let validadas = 0
     let rechazadas = 0
+    let criticas = 0
+    let descartadas = 0
 
     observaciones.forEach(o => {
-      const raw = o.estado_covepa ? o.estado_covepa.trim() : null
-      const st = raw || (o.fecha_subsanacion ? 'Validado' : 'Pendiente')
-      if (st === 'Validado' || st === 'Enviado') validadas++
+      const st = normalizarEstadoObservacion(o.estado_covepa, Boolean(o.fecha_subsanacion))
+      if (st === 'Validado') validadas++
+      else if (st === 'Pre-validado') prevalidadas++
       else if (st === 'Descartado') descartadas++
-      else if (st === 'Solicitando Revision' || st === 'Solicitando Revisión') solicitando++
-      else if (st === 'En Revision' || st === 'En Revisión') enRevision++
+      else if (st === 'Crítico') criticas++
+      else if (st === 'Solicitando Revisión') solicitando++
+      else if (st === 'En Revisión') enRevision++
+      else if (st === 'Documentación') documentacion++
       else if (st === 'Rechazado') rechazadas++
       else pendientes++
     })
-    return { tot, validadas, descartadas, pendientes, solicitando, enRevision, rechazadas }
+    return { tot, pendientes, solicitando, enRevision, documentacion, prevalidadas, validadas, rechazadas, criticas, descartadas }
   }, [observaciones])
 
   // Info del sitio actual (enriquecida con localidad, distrito y grupo)
@@ -657,19 +662,8 @@ export default function ModalDetallesProgramacion({
   const filteredObservaciones = useMemo(() => {
     let list = observaciones
     if (filtroModal !== 'ALL') {
-      list = list.filter(o => {
-        const raw = o.estado_covepa ? o.estado_covepa.trim() : null
-        let st = raw || (o.fecha_subsanacion ? 'Validado' : 'Pendiente')
-        if (st === 'En Revision') st = 'En Revisión'
-        if (st === 'Solicitando Revision') st = 'Solicitando Revisión'
-        if (st === 'Enviado') st = 'Validado'
-
-        let target = filtroModal
-        if (target === 'En Revision') target = 'En Revisión'
-        if (target === 'Solicitando Revision') target = 'Solicitando Revisión'
-
-        return st === target
-      })
+      const target = normalizarEstadoObservacion(filtroModal)
+      list = list.filter(o => normalizarEstadoObservacion(o.estado_covepa, Boolean(o.fecha_subsanacion)) === target)
     }
     if (searchObs.trim()) {
       const q = searchObs.trim().toLowerCase()
@@ -875,16 +869,26 @@ export default function ModalDetallesProgramacion({
           </div>
         </div>
 
-        {/* Resumen de contadores del sitio convertidos en botones de filtro interactivo */}
-        <div className="prog-modal-stats-bar">
+        {/* Resumen de los 10 medidores del sitio (Total + 9 estados oficiales) convertidos en botones de filtro interactivo */}
+        <div className="prog-modal-stats-bar prog-modal-stats-grid-10">
           <button
             type="button"
             className={`prog-modal-stat-btn ${filtroModal === 'ALL' ? 'active' : ''}`}
             onClick={() => setFiltroModal('ALL')}
-            title="Ver todas las observaciones"
+            title="Ver todas las observaciones del sitio"
           >
             <span className="stat-btn-label">Total</span>
             <span className="stat-btn-val">{stats.tot}</span>
+          </button>
+
+          <button
+            type="button"
+            className={`prog-modal-stat-btn stat-pendiente ${filtroModal === 'Pendiente' ? 'active' : ''}`}
+            onClick={() => setFiltroModal(prev => prev === 'Pendiente' ? 'ALL' : 'Pendiente')}
+            title="Observaciones pendientes por subsanar en campo"
+          >
+            <span className="stat-btn-label text-pendiente">● Pendientes</span>
+            <span className="stat-btn-val text-pendiente">{stats.pendientes}</span>
           </button>
 
           <button
@@ -909,9 +913,29 @@ export default function ModalDetallesProgramacion({
 
           <button
             type="button"
+            className={`prog-modal-stat-btn stat-documentacion ${filtroModal === 'Documentación' ? 'active' : ''}`}
+            onClick={() => setFiltroModal(prev => prev === 'Documentación' ? 'ALL' : 'Documentación')}
+            title="Observaciones en proceso de documentación"
+          >
+            <span className="stat-btn-label text-documentacion">📄 Documentación</span>
+            <span className="stat-btn-val text-documentacion">{stats.documentacion}</span>
+          </button>
+
+          <button
+            type="button"
+            className={`prog-modal-stat-btn stat-prevalidado ${filtroModal === 'Pre-validado' ? 'active' : ''}`}
+            onClick={() => setFiltroModal(prev => prev === 'Pre-validado' ? 'ALL' : 'Pre-validado')}
+            title="Observaciones pre-validadas con fotos pendientes"
+          >
+            <span className="stat-btn-label text-prevalidado">📸 Pre-validadas</span>
+            <span className="stat-btn-val text-prevalidado">{stats.prevalidadas}</span>
+          </button>
+
+          <button
+            type="button"
             className={`prog-modal-stat-btn stat-validado ${filtroModal === 'Validado' ? 'active' : ''}`}
             onClick={() => setFiltroModal(prev => prev === 'Validado' ? 'ALL' : 'Validado')}
-            title="Observaciones validadas listas para subir"
+            title="Observaciones validadas formalmente"
           >
             <span className="stat-btn-label text-validado">✓ Validadas</span>
             <span className="stat-btn-val text-validado">{stats.validadas}</span>
@@ -919,35 +943,33 @@ export default function ModalDetallesProgramacion({
 
           <button
             type="button"
-            className={`prog-modal-stat-btn stat-pendiente ${filtroModal === 'Pendiente' ? 'active' : ''}`}
-            onClick={() => setFiltroModal(prev => prev === 'Pendiente' ? 'ALL' : 'Pendiente')}
-            title="Observaciones pendientes por subsanar"
+            className={`prog-modal-stat-btn stat-rechazado ${filtroModal === 'Rechazado' ? 'active' : ''}`}
+            onClick={() => setFiltroModal(prev => prev === 'Rechazado' ? 'ALL' : 'Rechazado')}
+            title="Observaciones rechazadas por calidad"
           >
-            <span className="stat-btn-label text-pendiente">● Pendientes</span>
-            <span className="stat-btn-val text-pendiente">{stats.pendientes}</span>
+            <span className="stat-btn-label text-rechazado">✕ Rechazadas</span>
+            <span className="stat-btn-val text-rechazado">{stats.rechazadas}</span>
+          </button>
+
+          <button
+            type="button"
+            className={`prog-modal-stat-btn stat-critico ${filtroModal === 'Crítico' ? 'active' : ''}`}
+            onClick={() => setFiltroModal(prev => prev === 'Crítico' ? 'ALL' : 'Crítico')}
+            title="Observaciones críticas que no se ejecutarán por exceder recursos"
+          >
+            <span className="stat-btn-label text-critico">⚠️ Críticas</span>
+            <span className="stat-btn-val text-critico">{stats.criticas}</span>
           </button>
 
           <button
             type="button"
             className={`prog-modal-stat-btn stat-descartado ${filtroModal === 'Descartado' ? 'active' : ''}`}
             onClick={() => setFiltroModal(prev => prev === 'Descartado' ? 'ALL' : 'Descartado')}
-            title="Observaciones descartadas en campo"
+            title="Observaciones descartadas / cerradas"
           >
             <span className="stat-btn-label text-descartado">🚫 Descartadas</span>
             <span className="stat-btn-val text-descartado">{stats.descartadas}</span>
           </button>
-
-          {stats.rechazadas > 0 && (
-            <button
-              type="button"
-              className={`prog-modal-stat-btn stat-rechazado ${filtroModal === 'Rechazado' ? 'active' : ''}`}
-              onClick={() => setFiltroModal(prev => prev === 'Rechazado' ? 'ALL' : 'Rechazado')}
-              title="Observaciones rechazadas por calidad"
-            >
-              <span className="stat-btn-label text-rechazado">✕ Rechazadas</span>
-              <span className="stat-btn-val text-rechazado">{stats.rechazadas}</span>
-            </button>
-          )}
         </div>
 
         {/* Barra de búsqueda interactiva */}
@@ -1018,11 +1040,7 @@ export default function ModalDetallesProgramacion({
             </div>
           ) : (
             filteredObservaciones.map(obs => {
-              const rawEstado = obs.estado_covepa ? obs.estado_covepa.trim() : null
-              let currentEstado = rawEstado || (obs.fecha_subsanacion ? 'Validado' : 'Pendiente')
-              if (currentEstado === 'En Revision') currentEstado = 'En Revisión'
-              if (currentEstado === 'Solicitando Revision') currentEstado = 'Solicitando Revisión'
-              if (currentEstado === 'Enviado') currentEstado = 'Validado'
+              const currentEstado = normalizarEstadoObservacion(obs.estado_covepa, Boolean(obs.fecha_subsanacion))
               const isUpdating = updatingId === obs.id_obs
               const isProtectedCurrent = esEstadoProtegido(currentEstado)
               const isLockedForNonAdmin = !isAdmin && isProtectedCurrent
@@ -1111,7 +1129,7 @@ export default function ModalDetallesProgramacion({
                         onClick={() => setDesignarModalData({ obs, nuevoEstado: currentEstado })}
                         title="Clic para cambiar o designar técnico ejecutor"
                       >
-                        Ejecutor: <strong>{formatPrimerNombrePrimerApellido(obs.tecnico_ejecutor) || 'Sin Asignar (Clic)'}</strong>
+                        Ejecutor: <strong>{formatPrimerNombrePrimerApellido(resolverNombreTecnico(obs.tecnico_ejecutor) || obs.tecnico_ejecutor) || 'Sin Asignar (Clic)'}</strong>
                       </span>
                     </div>
                   </div>

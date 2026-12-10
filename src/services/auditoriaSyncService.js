@@ -614,6 +614,8 @@ export async function sincronizarEstadoConControlFotos(idObs, estado, revisor, c
  */
 export const AUDITORES_GILAT_OFICIALES = Object.freeze([
   'AMILCAR HANDER',
+  'CESAR ARIAS',
+  'CÉSAR ARIAS',
   'HELIO CAMAC',
   'KARIN CEPEDA',
   'THALIA URQUIZO',
@@ -631,6 +633,7 @@ export function normalizarNombreAuditorGilat(nombre) {
   if (!nombre) return null
   const n = String(nombre).trim().toUpperCase()
   if (n === 'AMILCAR' || n.includes('AMILCAR HANDER')) return 'Amilcar Hander'
+  if (n === 'CESAR ARIAS' || n === 'CÉSAR ARIAS' || n.includes('CESAR ARIAS') || n.includes('CÉSAR ARIAS')) return 'Cesar Arias'
   if (n === 'HELIO' || n.includes('HELIO CAMAC')) return 'Helio Camac'
   if (n === 'KARIN' || n.includes('KARIN CEPEDA')) return 'Karin Cepeda'
   if (n === 'THALIA' || n.includes('THALIA URQUIZO')) return 'Thalia Urquizo'

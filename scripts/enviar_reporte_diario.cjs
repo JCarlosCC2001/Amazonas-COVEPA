@@ -132,6 +132,8 @@ function formatPrimerNombrePrimerApellido(str) {
 
 const AUDITORES_GILAT_OFICIALES = [
   'AMILCAR HANDER',
+  'CESAR ARIAS',
+  'CÉSAR ARIAS',
   'HELIO CAMAC',
   'KARIN CEPEDA',
   'THALIA URQUIZO',

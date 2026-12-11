@@ -18,6 +18,7 @@ import {
 } from '../services/reportesCorreoService'
 import { fetchPersonal, updatePersonal } from '../services/personalService'
 import ReporteExcelOnlineView from '../components/reportes/ReporteExcelOnlineView'
+import ReporteDescartesLiquidacionView from '../components/reportes/ReporteDescartesLiquidacionView'
 import { getStoredSheetsConfig } from '../services/googleSheetsSyncService'
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -887,8 +888,73 @@ export default function Reportes() {
                 <span>→</span>
               </button>
             </div>
+
+            {/* Tarjeta 4: Informe de Descartes para Liquidación */}
+            <div className="reporte-hub-card" onClick={() => setTipoVista('DESCARTES_LIQUIDACION')}>
+              <div className="reporte-hub-card-top">
+                <div className="reporte-hub-icon-wrap" style={{ background: '#003060', color: '#ffffff', borderColor: '#002244' }}>
+                  <span>📑</span>
+                </div>
+                <span
+                  className="t-badge"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.35rem',
+                    padding: '0.25rem 0.65rem',
+                    borderRadius: '12px',
+                    background: '#dbeafe',
+                    color: '#003060',
+                    border: '1px solid #93c5fd'
+                  }}
+                >
+                  <span className="t-caption" style={{ lineHeight: 1 }}>●</span>
+                  Excel Liquidación
+                </span>
+              </div>
+              <div className="reporte-hub-card-content">
+                <h2 className="reporte-hub-card-title t-title-section">Informe de Descartes para Liquidación</h2>
+                <p className="reporte-hub-card-desc t-body">
+                  Consolidado oficial de observaciones descartadas en archivo Excel (.xlsx) con 3 pestañas, listas con formato de tabla corporativa azul y conteos dinámicos por fórmula.
+                </p>
+              </div>
+              <div className="reporte-hub-card-meta">
+                <div className="reporte-hub-meta-item">
+                  <span className="t-meta" style={{ color: 'var(--text-secondary)' }}>Pestañas:</span>
+                  <span className="t-meta" style={{ fontWeight: 'var(--fw-semibold)', color: '#003060' }}>
+                    Conteo General · Original · Ampliacion
+                  </span>
+                </div>
+                <div className="reporte-hub-meta-item">
+                  <span className="t-meta" style={{ color: 'var(--text-secondary)' }}>Columnas:</span>
+                  <span className="t-meta" style={{ fontWeight: 'var(--fw-semibold)', color: '#003060' }}>
+                    #, Sitio, Prov., Dist., Loc., Zona, Obs., Estado, Revisor, Fecha
+                  </span>
+                </div>
+                <div className="reporte-hub-meta-item">
+                  <span className="t-meta" style={{ color: 'var(--text-secondary)' }}>Cálculos:</span>
+                  <span className="t-meta" style={{ fontWeight: 'var(--fw-semibold)', color: '#0369a1' }}>
+                    Fórmulas Excel (COUNTIF, COUNTIFS, SUM)
+                  </span>
+                </div>
+              </div>
+              <button type="button" className="btn-reporte-hub-action">
+                <span>Abrir y Descargar Informe de Descartes</span>
+                <span>→</span>
+              </button>
+            </div>
           </div>
         </>
+      )}
+
+      {/* ══════════════════════════════════════════════════════════
+         VISTA 5: INFORME DE DESCARTES PARA LIQUIDACIÓN
+         ══════════════════════════════════════════════════════════ */}
+      {tipoVista === 'DESCARTES_LIQUIDACION' && (
+        <ReporteDescartesLiquidacionView
+          onVolver={() => setTipoVista('HUB')}
+          showNotification={showNotification}
+        />
       )}
 
       {/* ══════════════════════════════════════════════════════════

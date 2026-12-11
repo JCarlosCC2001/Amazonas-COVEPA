@@ -131,14 +131,21 @@ export default function Programacion() {
 
   useEffect(() => {
     let active = true
-    getCachedSitiosAsignados()
-      .then(data => {
-        if (active && data && data.length > 0) {
-          setSitiosCatalogo(data)
-        }
-      })
-      .catch(err => console.warn('Error cargando catálogo de sitios en Programacion:', err))
-    return () => { active = false }
+    const cargarCatalogo = () => {
+      getCachedSitiosAsignados()
+        .then(data => {
+          if (active && data && data.length > 0) {
+            setSitiosCatalogo(data)
+          }
+        })
+        .catch(err => console.warn('Error cargando catálogo de sitios en Programacion:', err))
+    }
+    cargarCatalogo()
+    window.addEventListener('covepa-asignaciones-sitios-actualizadas', cargarCatalogo)
+    return () => {
+      active = false
+      window.removeEventListener('covepa-asignaciones-sitios-actualizadas', cargarCatalogo)
+    }
   }, [])
 
   const sitiosMap = useMemo(() => {

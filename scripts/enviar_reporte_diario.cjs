@@ -469,9 +469,11 @@ async function enviarReporteDiarioGilat(tramo = 'original') {
     if (localRes.data && localRes.data.length > 0) {
       localRes.data.forEach(a => {
         if (a.id_site) {
+          const cClean = String(a.cuadrilla || 'CUADRILLA 1').replace(/GRUPO/gi, 'CUADRILLA').toUpperCase().trim()
           asignacionesMap[a.id_site.toUpperCase()] = {
             id_site: a.id_site,
-            grupo: a.cuadrilla,
+            grupo: cClean,
+            cuadrilla: cClean,
             zona: a.zona
           }
         }
@@ -484,6 +486,7 @@ async function enviarReporteDiarioGilat(tramo = 'original') {
         sitiosMap[s.id_site] = {
           ...s,
           grupo: asig.grupo || 'Sin Cuadrilla',
+          cuadrilla: asig.cuadrilla || asig.grupo || 'Sin Cuadrilla',
           zona: asig.zona || getZonaForSite(s.id_site)
         }
       })

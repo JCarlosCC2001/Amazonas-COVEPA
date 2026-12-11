@@ -2,6 +2,7 @@
 import { supabase } from '../lib/supabase.js'
 import { supabaseExt } from '../lib/supabase.js'
 import baseSitiosJson from '../../scripts/base_sitios_asignados.json' with { type: 'json' }
+import { aplicarOverridesSitiosCuadrillas } from '../shared/reportesCore.js'
 
 // Fuente única de verdad para los 183 sitios asignados (156 Original + 27 Ampliación)
 export const ASIGNACIONES_BASE = Object.entries(baseSitiosJson).map(([id_site, info]) => {
@@ -33,14 +34,108 @@ export function getLocalidadBySiteId(siteId) {
 }
 
 
-// Cache en memoria para catálogo de sitios
+// Cache en memoria para catálogo de sitios y sincronización de sitios_cuadrillas
 let cachedSitiosAsignados = null
 const _cachedFetchSitios = new Map()
 const SITIOS_CACHE_TTL_MS = 10 * 60 * 1000 // 10 minutos de caché
+let _lastOverridesSyncAt = 0
+let _inFlightOverridesPromise = null
+const OVERRIDES_SYNC_TTL_MS = 60 * 1000 // 1 minuto de frescura para cambios de cuadrilla en BD
+
+/**
+ * Sincroniza `ASIGNACIONES_BASE` y `MAPA_SITIO_A_CUADRILLA` con la tabla `sitios_cuadrillas` de Supabase.
+ * Garantiza que cualquier reasignación de sitio a otra cuadrilla se refleje en Programación, Avance Diario y Reportes.
+ */
+export async function sincronizarAsignacionesDesdeBD({ forceRefresh = false } = {}) {
+  const now = Date.now()
+  if (!forceRefresh && _lastOverridesSyncAt > 0 && (now - _lastOverridesSyncAt < OVERRIDES_SYNC_TTL_MS)) {
+    return ASIGNACIONES_BASE
+  }
+  if (_inFlightOverridesPromise) {
+    return _inFlightOverridesPromise
+  }
+
+  _inFlightOverridesPromise = (async () => {
+    try {
+      const { data: dbAsig, error: errSc } = await supabase
+        .from('sitios_cuadrillas')
+        .select('id_site, cuadrilla, zona, activo')
+
+      if (!errSc && Array.isArray(dbAsig) && dbAsig.length > 0) {
+        let changed = false
+        aplicarOverridesSitiosCuadrillas(dbAsig)
+
+        dbAsig.forEach(row => {
+          if (!row.id_site) return
+          const siteKey = String(row.id_site).trim().toUpperCase()
+          const idx = ASIGNACIONES_BASE.findIndex(s => s.id_site.toUpperCase() === siteKey)
+
+          if (row.activo === false) {
+            if (idx >= 0) {
+              ASIGNACIONES_BASE.splice(idx, 1)
+              changed = true
+            }
+            return
+          }
+
+          const cClean = siteKey.startsWith('AMEX')
+            ? 'CUADRILLA 4'
+            : String(row.cuadrilla || 'Sin Cuadrilla').replace(/GRUPO/gi, 'CUADRILLA').toUpperCase().trim()
+          const zClean = String(row.zona || 'ZONA 7').toUpperCase().trim()
+
+          if (idx >= 0) {
+            const prev = ASIGNACIONES_BASE[idx]
+            if (prev.cuadrilla !== cClean || prev.zona !== zClean) {
+              ASIGNACIONES_BASE[idx] = {
+                ...prev,
+                id_site: siteKey,
+                grupo: cClean,
+                cuadrilla: cClean,
+                zona: zClean
+              }
+              changed = true
+            }
+          } else if (cClean.startsWith('CUADRILLA')) {
+            ASIGNACIONES_BASE.push({
+              id_site: siteKey,
+              grupo: cClean,
+              cuadrilla: cClean,
+              zona: zClean
+            })
+            changed = true
+          }
+        })
+
+        _lastOverridesSyncAt = Date.now()
+
+        if (changed) {
+          cachedSitiosAsignados = null
+          _cachedFetchSitios.clear()
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('covepa-asignaciones-sitios-actualizadas'))
+          }
+        }
+      }
+    } catch {
+      // Mantiene ASIGNACIONES_BASE si hay error temporal de red
+    } finally {
+      _inFlightOverridesPromise = null
+    }
+    return ASIGNACIONES_BASE
+  })()
+
+  return _inFlightOverridesPromise
+}
+
+// Disparar hidratación temprana no bloqueante en navegador
+if (typeof window !== 'undefined') {
+  sincronizarAsignacionesDesdeBD().catch(() => {})
+}
 
 export function invalidateSitiosCache() {
   cachedSitiosAsignados = null
   _cachedFetchSitios.clear()
+  _lastOverridesSyncAt = 0
 }
 
 /**
@@ -58,7 +153,9 @@ export async function fetchSitios({ soloAsignados = true, forceRefresh = false }
   }
 
   try {
-    // 1. Inicializar mapa base con los 183 sitios oficiales y superponer cambios desde sitios_cuadrillas en Supabase
+    // 1. Sincronizar primero overrides de sitios_cuadrillas hacia ASIGNACIONES_BASE y MAPA_SITIO_A_CUADRILLA
+    await sincronizarAsignacionesDesdeBD({ forceRefresh })
+
     const mapaAsignaciones = new Map()
     ASIGNACIONES_BASE.forEach(a => {
       mapaAsignaciones.set(a.id_site, {
@@ -67,34 +164,6 @@ export async function fetchSitios({ soloAsignados = true, forceRefresh = false }
         grupo: (a.cuadrilla || a.grupo || 'CUADRILLA 1').replace(/GRUPO/gi, 'CUADRILLA')
       })
     })
-
-    try {
-      const { data: dbAsig, error: errSc } = await supabase
-        .from('sitios_cuadrillas')
-        .select('id_site, cuadrilla, zona, activo')
-
-      if (!errSc && Array.isArray(dbAsig) && dbAsig.length > 0) {
-        dbAsig.forEach(row => {
-          if (!row.id_site) return
-          if (row.activo === false) {
-            mapaAsignaciones.delete(row.id_site)
-            return
-          }
-          const cClean = String(row.cuadrilla || 'Sin Cuadrilla').replace(/GRUPO/gi, 'CUADRILLA').toUpperCase().trim()
-          const zClean = String(row.zona || 'Sin Zona').toUpperCase().trim()
-          const prev = mapaAsignaciones.get(row.id_site) || {}
-          mapaAsignaciones.set(row.id_site, {
-            ...prev,
-            id_site: row.id_site,
-            cuadrilla: cClean,
-            grupo: cClean,
-            zona: zClean
-          })
-        })
-      }
-    } catch {
-      // Mantiene ASIGNACIONES_BASE si hay error de red
-    }
 
     const assignedIds = Array.from(mapaAsignaciones.keys())
 
@@ -208,14 +277,25 @@ export async function updateSitioAsignacion(idSite, { cuadrilla, zona }) {
     }
   }
 
-  // 3. Actualizar ASIGNACIONES_BASE en memoria e invalidar caché para propagación inmediata en toda la app
+  // 3. Actualizar ASIGNACIONES_BASE y MAPA_SITIO_A_CUADRILLA en memoria e invalidar caché para propagación inmediata en toda la app
+  aplicarOverridesSitiosCuadrillas([{
+    id_site: siteKey,
+    cuadrilla: cuadrillaFinal,
+    zona: zonaFinal,
+    activo: esAsignado
+  }])
+
   const existingIdx = ASIGNACIONES_BASE.findIndex(s => s.id_site.toUpperCase() === siteKey)
   if (existingIdx >= 0) {
-    ASIGNACIONES_BASE[existingIdx] = {
-      ...ASIGNACIONES_BASE[existingIdx],
-      grupo: cuadrillaFinal,
-      cuadrilla: cuadrillaFinal,
-      zona: zonaFinal
+    if (esAsignado) {
+      ASIGNACIONES_BASE[existingIdx] = {
+        ...ASIGNACIONES_BASE[existingIdx],
+        grupo: cuadrillaFinal,
+        cuadrilla: cuadrillaFinal,
+        zona: zonaFinal
+      }
+    } else {
+      ASIGNACIONES_BASE.splice(existingIdx, 1)
     }
   } else if (esAsignado) {
     ASIGNACIONES_BASE.push({
@@ -227,6 +307,24 @@ export async function updateSitioAsignacion(idSite, { cuadrilla, zona }) {
   }
 
   invalidateSitiosCache()
+  _lastOverridesSyncAt = Date.now()
+
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('covepa-asignaciones-sitios-actualizadas', {
+      detail: { idSite: siteKey, cuadrilla: cuadrillaFinal, zona: zonaFinal }
+    }))
+  }
+
+  // 4. Si el sitio ya tenía una programación auto-generada hoy en otra cuadrilla, reubicarla automáticamente
+  if (esAsignado) {
+    import('./programacionService.js')
+      .then(mod => {
+        if (mod?.reubicarSitioEnProgramacionActiva) {
+          return mod.reubicarSitioEnProgramacionActiva(siteKey, cuadrillaFinal)
+        }
+      })
+      .catch(err => console.warn('[SITIOS] Aviso reubicando programación activa tras cambio de cuadrilla:', err))
+  }
 
   return {
     id_site: siteKey,

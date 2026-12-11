@@ -6,7 +6,7 @@ import {
   Copy, Image, Check, ChevronDown, ChevronUp
 } from 'lucide-react'
 import { getAvancePorFecha } from '../../services/dashboardService'
-import { ASIGNACIONES_BASE } from '../../services/sitiosService'
+import { ASIGNACIONES_BASE, sincronizarAsignacionesDesdeBD } from '../../services/sitiosService'
 import { DEFAULT_CUADRILLAS_CONFIG, fetchPersonal } from '../../services/personalService'
 import { resolveCuadrillaOficial, construirMatricesEjecutivas } from '../../shared/reportesCore'
 import CuadrillasMatrixTable from '../shared/CuadrillasMatrixTable'
@@ -131,13 +131,28 @@ export default function ModalAvanceDia({ fecha, sitiosMap = {}, onClose }) {
       ''
   }
 
+  const [asigVersion, setAsigVersion] = useState(0)
+
+  useEffect(() => {
+    let mounted = true
+    sincronizarAsignacionesDesdeBD().then(() => {
+      if (mounted) setAsigVersion(v => v + 1)
+    })
+    const onAsigUpdate = () => setAsigVersion(v => v + 1)
+    window.addEventListener('covepa-asignaciones-sitios-actualizadas', onAsigUpdate)
+    return () => {
+      mounted = false
+      window.removeEventListener('covepa-asignaciones-sitios-actualizadas', onAsigUpdate)
+    }
+  }, [])
+
   const asignacionesMap = useMemo(() => {
     const m = {}
     ASIGNACIONES_BASE.forEach(a => {
       if (a.id_site) m[a.id_site.toUpperCase()] = a
     })
     return m
-  }, [])
+  }, [asigVersion])
 
   // Helper para resolver la cuadrilla oficial asignada a una observación (núcleo compartido)
   const resolveCuadrillaForObs = useCallback((obs) => {

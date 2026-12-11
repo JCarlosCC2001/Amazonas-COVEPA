@@ -17,6 +17,31 @@ for (const [sId, info] of Object.entries(baseSitiosJson)) {
 }
 
 /**
+ * Superpone en caliente las asignaciones dinámicas de `public.sitios_cuadrillas` (Supabase)
+ * sobre `MAPA_SITIO_A_CUADRILLA` para que todos los módulos (Programación, Avance Diario,
+ * Dashboard, Exportaciones y Reportes) respeten cualquier cambio de cuadrilla sin desajustes.
+ */
+export function aplicarOverridesSitiosCuadrillas(rows = []) {
+  if (!Array.isArray(rows)) return
+  rows.forEach(row => {
+    if (!row || !row.id_site) return
+    const siteKey = String(row.id_site).trim().toUpperCase()
+    if (siteKey.startsWith('AMEX')) {
+      MAPA_SITIO_A_CUADRILLA[siteKey] = 'CUADRILLA 4'
+      return
+    }
+    if (row.activo === false) {
+      delete MAPA_SITIO_A_CUADRILLA[siteKey]
+      return
+    }
+    const cClean = String(row.cuadrilla || '').replace(/GRUPO/gi, 'CUADRILLA').toUpperCase().trim()
+    if (cClean.startsWith('CUADRILLA')) {
+      MAPA_SITIO_A_CUADRILLA[siteKey] = cClean
+    }
+  })
+}
+
+/**
  * Resuelve la cuadrilla oficial asignada a un sitio.
  * Regla de Negocio: La cuadrilla ejecutora SIEMPRE es la cuadrilla asignada al sitio.
  */

@@ -1,6 +1,6 @@
 import { supabase } from '../lib/supabase'
 import { supabaseExt } from '../lib/supabase'
-import { ASIGNACIONES_BASE, getZonaBySiteId } from './sitiosService'
+import { ASIGNACIONES_BASE, getZonaBySiteId, sincronizarAsignacionesDesdeBD } from './sitiosService'
 import { fetchPersonal, DEFAULT_CUADRILLAS_CONFIG } from './personalService.js'
 import { normalizarEstadoObservacion, resolveTecnicoAndCuadrilla, resolveCuadrillaDeSitio, resolverNombreTecnico } from '../shared/reportesCore.js'
 import { formatPrimerNombrePrimerApellido } from '../utils/helpers.js'
@@ -66,28 +66,76 @@ export function getLimaDateStr(dateVal) {
   }
 }
 
-export async function getSitiosCatalogMap() {
-  if (cachedSitiosCatalog) return cachedSitiosCatalog
+export async function getSitiosCatalogMap(forceRefresh = false) {
+  await sincronizarAsignacionesDesdeBD({ forceRefresh })
+
+  if (cachedSitiosCatalog && !forceRefresh) {
+    // Actualizar siempre cuadrilla y zona desde ASIGNACIONES_BASE sincronizado
+    ASIGNACIONES_BASE.forEach(a => {
+      if (cachedSitiosCatalog[a.id_site]) {
+        cachedSitiosCatalog[a.id_site].cuadrilla = a.cuadrilla
+        cachedSitiosCatalog[a.id_site].grupo = a.cuadrilla
+        cachedSitiosCatalog[a.id_site].zona = a.zona
+      } else {
+        cachedSitiosCatalog[a.id_site] = {
+          nombre_nodo: a.localidad || a.id_site,
+          localidad: a.localidad || '',
+          distrito: '',
+          provincia: '',
+          cuadrilla: a.cuadrilla,
+          grupo: a.cuadrilla,
+          zona: a.zona
+        }
+      }
+    })
+    return cachedSitiosCatalog
+  }
 
   const map = {}
+  const asigLookup = new Map(ASIGNACIONES_BASE.map(a => [a.id_site, a]))
   try {
-    const { data, error } = await supabaseExt
-      .from('sitios')
-      .select('id_site, nombre_nodo, localidad, distrito, provincia')
+    // Paginar catálogo externo (>1,000 filas) para no truncar sitios como AM-0229-A01 o AM-0177-A01
+    const allExt = []
+    let from = 0
+    while (true) {
+      const { data, error } = await supabaseExt
+        .from('sitios')
+        .select('id_site, nombre_nodo, localidad, distrito, provincia')
+        .range(from, from + 999)
 
-    if (!error && data) {
-      data.forEach(s => {
-        map[s.id_site] = {
-          nombre_nodo: s.nombre_nodo,
-          localidad: s.localidad,
-          distrito: s.distrito,
-          provincia: s.provincia
-        }
-      })
+      if (error || !data || data.length === 0) break
+      allExt.push(...data)
+      if (data.length < 1000) break
+      from += 1000
     }
+
+    allExt.forEach(s => {
+      const asig = asigLookup.get(s.id_site)
+      map[s.id_site] = {
+        nombre_nodo: s.nombre_nodo,
+        localidad: s.localidad,
+        distrito: s.distrito,
+        provincia: s.provincia,
+        ...(asig ? { cuadrilla: asig.cuadrilla, grupo: asig.cuadrilla, zona: asig.zona } : {})
+      }
+    })
   } catch (err) {
     console.warn('Advertencia al consultar catálogo de sitios externos:', err.message)
   }
+
+  ASIGNACIONES_BASE.forEach(a => {
+    if (!map[a.id_site]) {
+      map[a.id_site] = {
+        nombre_nodo: a.localidad || a.id_site,
+        localidad: a.localidad || '',
+        distrito: '',
+        provincia: '',
+        cuadrilla: a.cuadrilla,
+        grupo: a.cuadrilla,
+        zona: a.zona
+      }
+    }
+  })
 
   cachedSitiosCatalog = map
   return map
@@ -112,6 +160,13 @@ export function invalidateAvanceFechaCache(fechaStr = null) {
   } else {
     _cachedAvanceMap.clear()
   }
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('covepa-asignaciones-sitios-actualizadas', () => {
+    _cachedAvanceMap.clear()
+    invalidateDashboardCache()
+  })
 }
 
 /**
@@ -327,7 +382,7 @@ export async function getAvancePorFecha(fechaStr, forceRefresh = false) {
       const siteInfo = sitiosMap[siteId] || {}
       const localidad = siteInfo.localidad || siteInfo.nombre_nodo || ''
 
-      const officialCuadrilla = resolveCuadrillaDeSitio(siteId, o.id_obs)
+      const officialCuadrilla = resolveCuadrillaDeSitio(siteId, o.id_obs, sitiosMap)
       const cuadrillaTecnico = officialCuadrilla
 
       // Técnico ejecutor: Proviene directamente de la base de datos (completado por el aplicativo de fotos de campo)

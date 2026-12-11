@@ -1,6 +1,6 @@
 import { supabase, handleSupabaseAuthError } from '../lib/supabase.js'
 import { fetchPersonal, DEFAULT_CUADRILLAS_CONFIG } from './personalService.js'
-import { ASIGNACIONES_BASE } from './sitiosService.js'
+import { ASIGNACIONES_BASE, sincronizarAsignacionesDesdeBD } from './sitiosService.js'
 import { toLocalDateString } from '../utils/helpers.js'
 import { resolveCuadrillaDeSitio, normalizarEstadoObservacion } from '../shared/reportesCore.js'
 
@@ -509,39 +509,10 @@ export async function asegurarProgramacionSitio({ idSitio = null, idObs = null, 
       fechaYmd = toLocalDateString(new Date())
     }
 
-    // 1. Consultar programaciones existentes en esa fecha
-    const { data: progsFecha, error: errProgs } = await supabase
-      .from('programaciones')
-      .select(`
-        id,
-        id_tecnico,
-        fecha,
-        sitios:programacion_sitios (
-          id,
-          id_sitio,
-          orden
-        )
-      `)
-      .eq('fecha', fechaYmd)
+    // 1. Sincronizar primero asignaciones dinámicas de sitios_cuadrillas en BD
+    await sincronizarAsignacionesDesdeBD()
 
-    if (errProgs) {
-      console.error('[AUTO-PROG] Error consultando programaciones de la fecha:', errProgs)
-      return { success: false, error: errProgs.message }
-    }
-
-    // 2. Verificar si el sitio ya está en alguna programación de esa fecha
-    const yaExiste = (progsFecha || []).some(prog =>
-      (prog.sitios || []).some(s => (s.id_sitio || '').toUpperCase().trim() === siteId)
-    )
-
-    if (yaExiste) {
-      console.log(`[AUTO-PROG] El sitio ${siteId} ya existe en la programación del día ${fechaYmd}. Continuando normal.`)
-      return { success: true, yaExiste: true, fecha: fechaYmd, idSitio: siteId }
-    }
-
-    console.log(`[AUTO-PROG] ⚡ El sitio ${siteId} NO existe en la programación de ${fechaYmd}. Generando...`)
-
-    // 3. Determinar la cuadrilla oficial del sitio
+    // 2. Determinar la cuadrilla oficial vigente del sitio (BD sitios_cuadrillas tiene prioridad máxima sobre JSON base)
     let cuadrillaName = null
 
     // Si es sitio AMEX, pertenece sin excepción a CUADRILLA 4
@@ -549,20 +520,15 @@ export async function asegurarProgramacionSitio({ idSitio = null, idObs = null, 
       cuadrillaName = 'CUADRILLA 4'
     }
 
-    if (!cuadrillaName && idObs) {
-      cuadrillaName = resolveCuadrillaDeSitio(siteId, idObs)
-    }
-
     if (!cuadrillaName) {
       try {
         const { data: scData } = await supabase
           .from('sitios_cuadrillas')
-          .select('cuadrilla')
+          .select('cuadrilla, activo')
           .eq('id_site', siteId)
-          .eq('activo', true)
           .maybeSingle()
 
-        if (scData?.cuadrilla) {
+        if (scData && scData.activo !== false && scData.cuadrilla) {
           cuadrillaName = scData.cuadrilla.toUpperCase().trim().replace(/GRUPO/gi, 'CUADRILLA')
         }
       } catch {}
@@ -573,6 +539,10 @@ export async function asegurarProgramacionSitio({ idSitio = null, idObs = null, 
       if (fallbackSite?.cuadrilla) {
         cuadrillaName = fallbackSite.cuadrilla.toUpperCase().trim().replace(/GRUPO/gi, 'CUADRILLA')
       }
+    }
+
+    if (!cuadrillaName) {
+      cuadrillaName = resolveCuadrillaDeSitio(siteId, idObs || '')
     }
 
     if (!cuadrillaName) {
@@ -590,7 +560,7 @@ export async function asegurarProgramacionSitio({ idSitio = null, idObs = null, 
       cuadrillaName = 'CUADRILLA 1'
     }
 
-    // 4. Determinar los técnicos de esa cuadrilla
+    // 3. Determinar los técnicos de esa cuadrilla
     const defaultCfg = DEFAULT_CUADRILLAS_CONFIG[cuadrillaName] || DEFAULT_CUADRILLAS_CONFIG['CUADRILLA 1']
     let idTecnico = defaultCfg?.idTecnico
     const candidateTechIds = new Set([
@@ -622,7 +592,32 @@ export async function asegurarProgramacionSitio({ idSitio = null, idObs = null, 
       idTecnico = '8359c281-33ce-423e-9823-0e9e09663889' // Carlos Cóndor (Supervisor) fallback
     }
 
-    // 5. Verificar si la cuadrilla ya tiene una jornada iniciada en esa fecha (por cualquiera de sus técnicos)
+    // 4. Consultar programaciones existentes en esa fecha (incluyendo notas y personal para validar cuadrilla)
+    const { data: progsFecha, error: errProgs } = await supabase
+      .from('programaciones')
+      .select(`
+        id,
+        id_tecnico,
+        fecha,
+        notas,
+        asignaciones_personal:programacion_personal (
+          id,
+          id_personal
+        ),
+        sitios:programacion_sitios (
+          id,
+          id_sitio,
+          orden
+        )
+      `)
+      .eq('fecha', fechaYmd)
+
+    if (errProgs) {
+      console.error('[AUTO-PROG] Error consultando programaciones de la fecha:', errProgs)
+      return { success: false, error: errProgs.message }
+    }
+
+    // 5. Verificar si la cuadrilla correcta ya tiene una jornada iniciada en esa fecha
     const progExistenteCuadrilla = (progsFecha || []).find(p => {
       if (candidateTechIds.has(p.id_tecnico)) return true
       if (p.personal?.id_personal && candidateTechIds.has(p.personal.id_personal)) return true
@@ -632,25 +627,72 @@ export async function asegurarProgramacionSitio({ idSitio = null, idObs = null, 
       return false
     })
 
+    // Si el sitio ya está asignado a la cuadrilla correcta en esa fecha, continuar normal
+    const yaEnCuadrillaCorrecta = Boolean(
+      progExistenteCuadrilla &&
+      (progExistenteCuadrilla.sitios || []).some(s => (s.id_sitio || '').toUpperCase().trim() === siteId)
+    )
+
+    if (yaEnCuadrillaCorrecta) {
+      console.log(`[AUTO-PROG] El sitio ${siteId} ya existe en la programación de ${cuadrillaName} del día ${fechaYmd}. Continuando normal.`)
+      return { success: true, yaExiste: true, fecha: fechaYmd, idSitio: siteId, cuadrilla: cuadrillaName }
+    }
+
+    // Verificar si el sitio está en otra cuadrilla en esa fecha:
+    // - Si fue programado MANUALMENTE por el coordinador en otra cuadrilla, se respeta la programación manual.
+    // - Si fue AUTO-GENERADO en otra cuadrilla por desajuste previo, reubicamos esa fila existente (UPDATE) a la cuadrilla oficial.
+    let wrongAutoProgSitioRow = null
+    for (const p of (progsFecha || [])) {
+      if (progExistenteCuadrilla && p.id === progExistenteCuadrilla.id) continue
+      const matchSitio = (p.sitios || []).find(s => (s.id_sitio || '').toUpperCase().trim() === siteId)
+      if (matchSitio) {
+        const esAuto = String(p.notas || '').includes('Auto-generada')
+        if (!esAuto) {
+          console.log(`[AUTO-PROG] El sitio ${siteId} tiene programación manual en el día ${fechaYmd}. Se respeta asignación manual.`)
+          return { success: true, yaExiste: true, fecha: fechaYmd, idSitio: siteId }
+        }
+        wrongAutoProgSitioRow = matchSitio
+        break
+      }
+    }
+
+    console.log(`[AUTO-PROG] ⚡ Asegurando sitio ${siteId} en ${cuadrillaName} (${fechaYmd})${wrongAutoProgSitioRow ? ' [reubicando desde otra cuadrilla]' : ''}...`)
+
     if (progExistenteCuadrilla) {
-      // Caso A: La cuadrilla ya tiene programación, agregamos el sitio a su jornada
+      // Caso A: La cuadrilla oficial ya tiene programación en esa fecha
       const sitiosExistentes = progExistenteCuadrilla.sitios || []
       const yaEnLista = sitiosExistentes.some(s => (s.id_sitio || '').toUpperCase().trim() === siteId)
 
       if (!yaEnLista) {
         const maxOrden = sitiosExistentes.reduce((max, s) => Math.max(max, s.orden || 0), 0)
 
-        const { error: insSitioErr } = await supabase
-          .from('programacion_sitios')
-          .insert([{
-            id_programacion: progExistenteCuadrilla.id,
-            id_sitio: siteId,
-            orden: maxOrden + 1
-          }])
+        if (wrongAutoProgSitioRow?.id) {
+          // Reubicar fila existente mediante UPDATE hacia la programación de la cuadrilla oficial
+          const { error: moveErr } = await supabase
+            .from('programacion_sitios')
+            .update({
+              id_programacion: progExistenteCuadrilla.id,
+              orden: maxOrden + 1
+            })
+            .eq('id', wrongAutoProgSitioRow.id)
 
-        if (insSitioErr) {
-          console.error('[AUTO-PROG] Error agregando sitio a programación:', insSitioErr)
-          return { success: false, error: insSitioErr.message }
+          if (moveErr) {
+            console.error('[AUTO-PROG] Error reubicando sitio a cuadrilla oficial:', moveErr)
+            return { success: false, error: moveErr.message }
+          }
+        } else {
+          const { error: insSitioErr } = await supabase
+            .from('programacion_sitios')
+            .insert([{
+              id_programacion: progExistenteCuadrilla.id,
+              id_sitio: siteId,
+              orden: maxOrden + 1
+            }])
+
+          if (insSitioErr) {
+            console.error('[AUTO-PROG] Error agregando sitio a programación:', insSitioErr)
+            return { success: false, error: insSitioErr.message }
+          }
         }
       }
 
@@ -682,10 +724,20 @@ export async function asegurarProgramacionSitio({ idSitio = null, idObs = null, 
           id_tecnico: idTecnico,
           fecha: fechaYmd,
           notas: `Auto-generada por actualización técnica en sitio ${siteId}`,
-          sitios: [siteId]
+          sitios: wrongAutoProgSitioRow?.id ? [] : [siteId]
         })
+
+        if (wrongAutoProgSitioRow?.id && nuevaProg?.id) {
+          await supabase
+            .from('programacion_sitios')
+            .update({
+              id_programacion: nuevaProg.id,
+              orden: 1
+            })
+            .eq('id', wrongAutoProgSitioRow.id)
+        }
       } catch (createErr) {
-        // En caso de concurrencia (código 23505), intentar agregar a la creada en paralelo
+        // En caso de concurrencia (código 23505), intentar agregar/reubicar a la creada en paralelo
         if (createErr.message?.includes('Ya existe una programación') || createErr.code === '23505') {
           const { data: retryProg } = await supabase
             .from('programaciones')
@@ -699,11 +751,21 @@ export async function asegurarProgramacionSitio({ idSitio = null, idObs = null, 
             const yaEnRetry = sitiosRetry.some(s => (s.id_sitio || '').toUpperCase().trim() === siteId)
             if (!yaEnRetry) {
               const maxOrden = sitiosRetry.reduce((max, s) => Math.max(max, s.orden || 0), 0)
-              await supabase.from('programacion_sitios').insert([{
-                id_programacion: retryProg.id,
-                id_sitio: siteId,
-                orden: maxOrden + 1
-              }])
+              if (wrongAutoProgSitioRow?.id) {
+                await supabase
+                  .from('programacion_sitios')
+                  .update({
+                    id_programacion: retryProg.id,
+                    orden: maxOrden + 1
+                  })
+                  .eq('id', wrongAutoProgSitioRow.id)
+              } else {
+                await supabase.from('programacion_sitios').insert([{
+                  id_programacion: retryProg.id,
+                  id_sitio: siteId,
+                  orden: maxOrden + 1
+                }])
+              }
             }
             nuevaProg = retryProg
           }
@@ -736,13 +798,46 @@ export async function asegurarProgramacionSitio({ idSitio = null, idObs = null, 
 }
 
 /**
+ * Si un sitio ya aparece en una programación auto-generada de la fecha activa bajo otra cuadrilla,
+ * lo reubica inmediatamente a su nueva cuadrilla oficial tras un cambio en `sitios_cuadrillas`.
+ */
+export async function reubicarSitioEnProgramacionActiva(idSitio, _nuevaCuadrilla = null, fechaYmd = null) {
+  try {
+    if (!idSitio) return { success: false }
+    const siteKey = String(idSitio).trim().toUpperCase()
+    const targetFecha = fechaYmd || toLocalDateString(new Date())
+
+    const { data: progsFecha } = await supabase
+      .from('programaciones')
+      .select('id, sitios:programacion_sitios(id, id_sitio)')
+      .eq('fecha', targetFecha)
+
+    const estaProgramadoHoy = (progsFecha || []).some(p =>
+      (p.sitios || []).some(s => String(s.id_sitio || '').trim().toUpperCase() === siteKey)
+    )
+
+    if (!estaProgramadoHoy) {
+      return { success: true, moved: false }
+    }
+
+    return await asegurarProgramacionSitio({ idSitio: siteKey, fecha: targetFecha })
+  } catch (err) {
+    console.warn('[AUTO-PROG] Aviso en reubicarSitioEnProgramacionActiva:', err)
+    return { success: false, error: err.message }
+  }
+}
+
+/**
  * Reconcilia la programación de una fecha con todas las observaciones que tuvieron
  * modificación de estado o actividad en esa fecha.
- * Verifica si cada sitio activo ya tiene programación; si ya tiene, la mantiene intacta.
- * Si no tiene, la crea o agrega automáticamente a su respectiva cuadrilla.
+ * Verifica si cada sitio activo ya tiene programación en su cuadrilla oficial;
+ * si no tiene o quedó auto-programado en una cuadrilla distinta tras una reasignación,
+ * la crea o reubica automáticamente a su cuadrilla oficial vigente.
  */
 export async function reconciliarProgramacionesConObservacionesModificadas(fechaYmd = null) {
   try {
+    await sincronizarAsignacionesDesdeBD()
+
     let targetFecha = fechaYmd
     if (!targetFecha) {
       targetFecha = toLocalDateString(new Date())
@@ -767,26 +862,68 @@ export async function reconciliarProgramacionesConObservacionesModificadas(fecha
     const sitiosActivosSet = new Set(obsFecha.map(o => o.id_sitio).filter(Boolean))
     const sitiosActivos = Array.from(sitiosActivosSet)
 
-    // 3. Consultar sitios ya programados en esa fecha
-    const { data: progsFecha } = await supabase
-      .from('programaciones')
-      .select(`
-        id,
-        programacion_sitios (
-          id_sitio
-        )
-      `)
-      .eq('fecha', targetFecha)
+    // 3. Consultar sitios ya programados en esa fecha junto con su técnico/cuadrilla
+    const [{ data: progsFecha }, { data: pcRows }] = await Promise.all([
+      supabase
+        .from('programaciones')
+        .select(`
+          id,
+          id_tecnico,
+          notas,
+          asignaciones_personal:programacion_personal (
+            id_personal
+          ),
+          programacion_sitios (
+            id,
+            id_sitio
+          )
+        `)
+        .eq('fecha', targetFecha),
+      supabase
+        .from('personal_cuadrillas')
+        .select('id_personal, cuadrilla')
+        .eq('activo', true)
+    ])
 
-    const sitiosYaProgramados = new Set()
+    const techToCuadrilla = new Map()
+    Object.entries(DEFAULT_CUADRILLAS_CONFIG || {}).forEach(([cName, cfg]) => {
+      if (cfg?.idTecnico) techToCuadrilla.set(cfg.idTecnico, cName)
+      if (cfg?.idTecnico2) techToCuadrilla.set(cfg.idTecnico2, cName)
+      ;(cfg?.tecnicosIds || []).forEach(tid => techToCuadrilla.set(tid, cName))
+    })
+    ;(pcRows || []).forEach(p => {
+      if (p.id_personal && p.cuadrilla) {
+        techToCuadrilla.set(p.id_personal, String(p.cuadrilla).toUpperCase().trim().replace(/GRUPO/gi, 'CUADRILLA'))
+      }
+    })
+
+    // Mapear cada sitio programado a las cuadrillas donde aparece (y si es programación manual)
+    const sitiosProgramadosInfo = new Map()
     ;(progsFecha || []).forEach(p => {
+      const progCuad = techToCuadrilla.get(p.id_tecnico) ||
+        (p.asignaciones_personal || []).map(ap => techToCuadrilla.get(ap.id_personal)).find(Boolean) ||
+        null
+      const esAuto = String(p.notas || '').includes('Auto-generada')
+
       ;(p.programacion_sitios || []).forEach(s => {
-        if (s.id_sitio) sitiosYaProgramados.add(s.id_sitio.toUpperCase().trim())
+        if (!s.id_sitio) return
+        const sKey = s.id_sitio.toUpperCase().trim()
+        const prev = sitiosProgramadosInfo.get(sKey) || { cuadrillas: new Set(), hasManual: false }
+        if (progCuad) prev.cuadrillas.add(progCuad)
+        if (!esAuto) prev.hasManual = true
+        sitiosProgramadosInfo.set(sKey, prev)
       })
     })
 
-    // 4. Identificar sitios sin programación
-    const sitiosFaltantes = sitiosActivos.filter(s => !sitiosYaProgramados.has(s.toUpperCase().trim()))
+    // 4. Identificar sitios sin programación o auto-programados en una cuadrilla desactualizada
+    const sitiosFaltantes = sitiosActivos.filter(s => {
+      const sKey = s.toUpperCase().trim()
+      const info = sitiosProgramadosInfo.get(sKey)
+      if (!info) return true
+      if (info.hasManual) return false
+      const expectedCuad = resolveCuadrillaDeSitio(sKey)
+      return !info.cuadrillas.has(expectedCuad)
+    })
 
     if (sitiosFaltantes.length === 0) {
       return { totalModificados: sitiosActivos.length, nuevosAgregados: 0 }

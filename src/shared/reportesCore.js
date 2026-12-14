@@ -300,50 +300,8 @@ export function esAmpliacionObs(obsOrSiteId, idObs = '') {
   return sId.startsWith('AMEX') || oId.startsWith('AMEX')
 }
 
-export const DENNIS_PERSONAL_ID = '243a62bf-1424-4aad-ac99-4ceae9db421c'
-export const DENNIS_NOMBRE_COMPLETO = 'Dennis Eduardo Torres Paz'
-
-function matchValorDennis(val) {
-  if (!val) return false
-  const raw = String(val).trim()
-  if (!raw) return false
-  if (raw.toLowerCase() === DENNIS_PERSONAL_ID) return true
-  const upper = raw.toUpperCase()
-  return (upper.includes('DENIS') || upper.includes('DENNIS')) &&
-    (upper.includes('TORRES') || upper.includes('EDUARDO') || upper === 'DENIS' || upper === 'DENNIS')
-}
-
 /**
- * Determina si una observación fue ejecutada por Dennis Eduardo Torres Paz (Cuadrilla 0).
- * 1. Si `tecnico_ejecutor` está definido en la observación: cuenta como Dennis solo si coincide con su UUID o nombre
- *    (si tiene el UUID/nombre de otro técnico, NO es de Dennis).
- * 2. Si `tecnico_ejecutor` está vacío/null: verifica el ejecutor de campo registrado desde App Fotos en el historial
- *    (`ejecutor_historial` / `usuario_ejecutor_app`).
- */
-export function esEjecutadoPorDennis(obs) {
-  if (!obs || typeof obs !== 'object') return false
-
-  const tecDirecto = obs.tecnico_ejecutor !== undefined && obs.tecnico_ejecutor !== null
-    ? String(obs.tecnico_ejecutor).trim()
-    : ''
-
-  if (tecDirecto !== '') {
-    return matchValorDennis(tecDirecto)
-  }
-
-  if (matchValorDennis(obs.ejecutor_historial) || matchValorDennis(obs.usuario_ejecutor_app)) {
-    return true
-  }
-
-  if (matchValorDennis(obs.tecnico)) {
-    return true
-  }
-
-  return false
-}
-
-/**
- * Resuelve la cuadrilla oficial (CUADRILLA 0 a CUADRILLA 7) de una observación
+ * Resuelve la cuadrilla oficial (CUADRILLA 1 a CUADRILLA 7) de una observación
  * aplicando la jerarquía de negocio inmutable.
  * Soporta tanto `resolveCuadrillaOficial(obs, sitiosMap)` como
  * `resolveCuadrillaOficial(obs, { asignacionesMap, sitiosMap, cuadrillaStaffMap, defaultCuadrillasConfig })`.
@@ -357,12 +315,6 @@ export function resolveCuadrillaOficial(obs, optionsOrSitiosMap = {}) {
     return 'CUADRILLA 4'
   }
 
-  // 1. En Amazonas Original, las observaciones ejecutadas por Dennis Eduardo Torres Paz se contabilizan
-  //    exclusivamente en CUADRILLA 0, restándose automáticamente de la cuadrilla asignada al sitio.
-  if (esEjecutadoPorDennis(obs)) {
-    return 'CUADRILLA 0'
-  }
-
   const isOptionsObj = Boolean(
     optionsOrSitiosMap &&
     (optionsOrSitiosMap.sitiosMap || optionsOrSitiosMap.asignacionesMap || optionsOrSitiosMap.cuadrillaStaffMap || optionsOrSitiosMap.defaultCuadrillasConfig)
@@ -371,7 +323,7 @@ export function resolveCuadrillaOficial(obs, optionsOrSitiosMap = {}) {
   const asignacionesMap = isOptionsObj ? (optionsOrSitiosMap.asignacionesMap || {}) : {}
   const sitiosMap = isOptionsObj ? (optionsOrSitiosMap.sitiosMap || {}) : (optionsOrSitiosMap || {})
 
-  // Regla Fundamental: Para el resto de observaciones, la cuadrilla es la asignada oficialmente al sitio
+  // Regla Fundamental: La cuadrilla ejecutora SIEMPRE es la cuadrilla asignada al sitio
   const cuadSitio = resolveCuadrillaDeSitio(siteId, obsId, { ...asignacionesMap, ...sitiosMap })
   if (cuadSitio) return cuadSitio
 
@@ -384,12 +336,11 @@ export function resolveCuadrillaOficial(obs, optionsOrSitiosMap = {}) {
 }
 
 /**
- * Resuelve el Equipo Ejecutivo / Grupo a partir de la Cuadrilla (CUADRILLA 0 a CUADRILLA 4).
+ * Resuelve el Equipo Ejecutivo / Grupo a partir de la Cuadrilla (CUADRILLA 1 a CUADRILLA 4).
  */
 export function resolveEquipoPorCuadrilla(cuadrilla, isAmex = false) {
   const c = String(cuadrilla || '').trim().toUpperCase()
   if (isAmex || c === 'CUADRILLA 4' || c === 'CUADRILLA 7' || c === 'EQUIPO 4') return 'CUADRILLA 4'
-  if (c === 'CUADRILLA 0' || c === 'EQUIPO 0') return 'CUADRILLA 0'
   if (c === 'CUADRILLA 1' || c === 'EQUIPO 1') return 'CUADRILLA 1'
   if (c === 'CUADRILLA 2' || c === 'CUADRILLA 6' || c === 'EQUIPO 2') return 'CUADRILLA 2'
   if (c === 'CUADRILLA 3' || c === 'CUADRILLA 5' || c === 'EQUIPO 3') return 'CUADRILLA 3'
@@ -412,7 +363,6 @@ export function construirMatricesEjecutivas(rows = [], secondArg = {}, thirdArg 
     const sitiosMap = secondArg || {}
     const getTec = thirdArg
     tecnicosPorCuadrilla = {
-      'CUADRILLA 0': DENNIS_NOMBRE_COMPLETO,
       'CUADRILLA 1': getTec('CUADRILLA 1') || 'Jhonatan Flores · Marco Chamba',
       'CUADRILLA 2': getTec('CUADRILLA 2') || 'Juan Castro · Willy Fernández',
       'CUADRILLA 3': getTec('CUADRILLA 3') || 'Alfonso Curi · William Avila',
@@ -424,22 +374,12 @@ export function construirMatricesEjecutivas(rows = [], secondArg = {}, thirdArg 
     resolveCuadrillaFn = secondArg?.resolveCuadrillaFn || null
   }
 
-  const tecC0 = tecnicosPorCuadrilla['CUADRILLA 0'] || DENNIS_NOMBRE_COMPLETO
   const tecC1 = formatPrimerNombrePrimerApellido(tecnicosPorCuadrilla['CUADRILLA 1'] || 'Jhonatan Flores · Marco Chamba')
   const tecC2 = formatPrimerNombrePrimerApellido(tecnicosPorCuadrilla['CUADRILLA 2'] || 'Juan Castro · Willy Fernández')
   const tecC3 = formatPrimerNombrePrimerApellido(tecnicosPorCuadrilla['CUADRILLA 3'] || 'Alfonso Curi · William Avila')
   const tecC4 = formatPrimerNombrePrimerApellido(tecnicosPorCuadrilla['CUADRILLA 4'] || 'Hugo Espinoza · Daniel Javier')
 
   const equiposOriginalMap = {
-    'CUADRILLA 0': {
-      id: 'CUADRILLA 0',
-      cuadrilla: 'CUADRILLA 0',
-      subtitulo: null,
-      tecnico: tecC0,
-      keepFullTechName: true,
-      values: { enRevision: 0, descartados: 0, criticos: 0, documentacion: 0, rechazados: 0, validados: 0 },
-      total: 0
-    },
     'CUADRILLA 1': {
       id: 'CUADRILLA 1',
       cuadrilla: 'CUADRILLA 1',

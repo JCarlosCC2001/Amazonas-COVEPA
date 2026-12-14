@@ -1422,7 +1422,9 @@ async function enviarReporteDiarioInterno() {
     }
   })
 
-  const cuadrillaTecnicos = {}
+  const cuadrillaTecnicos = {
+    'CUADRILLA 0': 'Dennis Eduardo Torres Paz'
+  }
   for (const [cName, list] of Object.entries(cuadrillaStaffLists)) {
     const defs = defaultCuadrillasMap[cName] || []
     const merged = [...new Set([...list, ...defs])]
@@ -1436,7 +1438,7 @@ async function enviarReporteDiarioInterno() {
 
   const { data: rawObsFecha } = await supabase
     .from('observaciones')
-    .select('id_obs, id_sitio, protocolo, subsistema, detalle, acuerdo_subsanacion, estado_covepa, fecha_subsanacion, revisor, justificacion_demora')
+    .select('id_obs, id_sitio, protocolo, subsistema, detalle, acuerdo_subsanacion, estado_covepa, fecha_subsanacion, revisor, justificacion_demora, tecnico_ejecutor')
     .gte('fecha_subsanacion', startIsoUtc)
     .lte('fecha_subsanacion', endIsoUtc)
 
@@ -1458,7 +1460,7 @@ async function enviarReporteDiarioInterno() {
     try {
       const { data: addData } = await supabase
         .from('observaciones')
-        .select('id_obs, id_sitio, protocolo, subsistema, detalle, acuerdo_subsanacion, estado_covepa, fecha_subsanacion, revisor, justificacion_demora')
+        .select('id_obs, id_sitio, protocolo, subsistema, detalle, acuerdo_subsanacion, estado_covepa, fecha_subsanacion, revisor, justificacion_demora, tecnico_ejecutor')
         .in('id_obs', missingObsIds)
       additionalObs = addData || []
     } catch (_) { }
@@ -1469,7 +1471,7 @@ async function enviarReporteDiarioInterno() {
     try {
       const { data: revData } = await supabase
         .from('observaciones')
-        .select('id_obs, id_sitio, protocolo, subsistema, detalle, acuerdo_subsanacion, estado_covepa, fecha_subsanacion, revisor, justificacion_demora')
+        .select('id_obs, id_sitio, protocolo, subsistema, detalle, acuerdo_subsanacion, estado_covepa, fecha_subsanacion, revisor, justificacion_demora, tecnico_ejecutor')
         .or('estado_covepa.eq.En Revision,estado_covepa.eq.En Revisión,estado_covepa.eq.Solicitando Revision,estado_covepa.eq.Solicitando Revisión')
       rawObsRevision = revData || []
     } catch (_) { }
@@ -1490,7 +1492,7 @@ async function enviarReporteDiarioInterno() {
       if (programmedSiteIds.length > 0) {
         const { data: revData } = await supabase
           .from('observaciones')
-          .select('id_obs, id_sitio, protocolo, subsistema, detalle, acuerdo_subsanacion, estado_covepa, fecha_subsanacion, revisor, justificacion_demora')
+          .select('id_obs, id_sitio, protocolo, subsistema, detalle, acuerdo_subsanacion, estado_covepa, fecha_subsanacion, revisor, justificacion_demora, tecnico_ejecutor')
           .or('estado_covepa.eq.En Revision,estado_covepa.eq.En Revisión,estado_covepa.eq.Solicitando Revision,estado_covepa.eq.Solicitando Revisión')
           .in('id_sitio', programmedSiteIds)
         rawObsRevision = revData || []
@@ -1508,8 +1510,55 @@ async function enviarReporteDiarioInterno() {
     normalizarEstadoObservacion,
     resolveCuadrillaOficial,
     resolveEquipoPorCuadrilla,
-    construirMatricesEjecutivas
+    construirMatricesEjecutivas,
+    esEjecutadoPorDennis,
+    resolveTecnicoAndCuadrilla
   } = await import('../src/shared/reportesCore.js')
+
+  // Enriquecer ejecutor de campo desde historial cuando tecnico_ejecutor está vacío
+  const fieldExecutorMap = new Map()
+  const obsSinTecIds = Array.from(obsMap.values())
+    .filter(o => !o.tecnico_ejecutor || !String(o.tecnico_ejecutor).trim())
+    .map(o => o.id_obs)
+    .filter(Boolean)
+
+  if (obsSinTecIds.length > 0) {
+    try {
+      for (let i = 0; i < obsSinTecIds.length; i += 200) {
+        const chunk = obsSinTecIds.slice(i, i + 200)
+        const { data: histExecRows } = await supabase
+          .from('historial_estados_observaciones')
+          .select('id_obs, usuario_nombre, usuario_id, origen, estado_nuevo, created_at')
+          .in('id_obs', chunk)
+          .lte('created_at', endIsoUtc)
+          .order('created_at', { ascending: false })
+
+        ;(histExecRows || []).forEach(h => {
+          if (!h?.id_obs || fieldExecutorMap.has(h.id_obs)) return
+          const uNom = String(h.usuario_nombre || '').trim()
+          const uId = String(h.usuario_id || '').trim()
+          if (!uNom && !uId) return
+          if (uNom.toUpperCase().includes('APP FOTOS') || uNom.toUpperCase() === 'ADMINISTRADOR') return
+
+          const esEventoCampo = h.origen === 'app_fotos' ||
+            h.estado_nuevo === 'Solicitando Revisión' ||
+            h.estado_nuevo === 'Solicitando Revision' ||
+            h.estado_nuevo === 'Documentación' ||
+            h.estado_nuevo === 'Documentacion'
+          if (!esEventoCampo) return
+
+          const candidate = uNom || uId
+          if (
+            esEjecutadoPorDennis({ tecnico_ejecutor: candidate }) ||
+            esEjecutadoPorDennis({ tecnico_ejecutor: uId }) ||
+            resolveTecnicoAndCuadrilla(candidate)
+          ) {
+            fieldExecutorMap.set(h.id_obs, esEjecutadoPorDennis({ tecnico_ejecutor: uId }) ? uId : candidate)
+          }
+        })
+      }
+    } catch (_) { }
+  }
 
   const normalizedObsRows = Array.from(obsMap.values()).map(o => {
     const hTransition = histMap.get(o.id_obs)
@@ -1517,6 +1566,7 @@ async function enviarReporteDiarioInterno() {
     const estadoNormalizado = normalizarEstadoObservacion(rawSt, Boolean(o.fecha_subsanacion))
     return {
       ...o,
+      ejecutor_historial: fieldExecutorMap.get(o.id_obs) || null,
       estado: estadoNormalizado
     }
   })

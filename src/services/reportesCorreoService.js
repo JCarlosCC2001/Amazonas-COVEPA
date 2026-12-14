@@ -583,7 +583,9 @@ export async function fetchDatosReporteDiarioInterno(fechaFiltro = null, periodo
     })
   }
 
-  const cuadrillaStaffMap = {}
+  const cuadrillaStaffMap = {
+    'CUADRILLA 0': 'Dennis Eduardo Torres Paz'
+  }
   for (const [cName, list] of Object.entries(cuadrillaStaffLists)) {
     const defaults = DEFAULT_CUADRILLAS_CONFIG[cName]?.tecnicosNombres || []
     const merged = [...new Set([...list, ...defaults])]

@@ -2,7 +2,16 @@ import { supabase } from '../lib/supabase'
 import { supabaseExt } from '../lib/supabase'
 import { ASIGNACIONES_BASE, getZonaBySiteId, sincronizarAsignacionesDesdeBD } from './sitiosService'
 import { fetchPersonal, DEFAULT_CUADRILLAS_CONFIG } from './personalService.js'
-import { normalizarEstadoObservacion, resolveTecnicoAndCuadrilla, resolveCuadrillaDeSitio, resolverNombreTecnico } from '../shared/reportesCore.js'
+import {
+  normalizarEstadoObservacion,
+  resolveTecnicoAndCuadrilla,
+  resolveCuadrillaDeSitio,
+  resolverNombreTecnico,
+  esAmpliacionObs,
+  esEjecutadoPorDennis,
+  DENNIS_NOMBRE_COMPLETO,
+  DENNIS_PERSONAL_ID
+} from '../shared/reportesCore.js'
 import { formatPrimerNombrePrimerApellido } from '../utils/helpers.js'
 
 // Cache en memoria de catálogo de sitios para no saturar la BD externa
@@ -374,6 +383,55 @@ export async function getAvancePorFecha(fechaStr, forceRefresh = false) {
     // 5. Catálogo de sitios (para código de lugar y localidad)
     const sitiosMap = await getSitiosCatalogMap()
 
+    // 5.1 Resolver ejecutor real de campo desde historial_estados_observaciones para observaciones cuyo tecnico_ejecutor está vacío
+    //     (ej. solicitudes enviadas por Denis Torres Paz desde App Fotos el día previo y auditadas hoy)
+    const fieldExecutorMap = new Map()
+    const obsSinTecnicoIds = obsList
+      .filter(o => !o.tecnico_ejecutor || !String(o.tecnico_ejecutor).trim())
+      .map(o => o.id_obs)
+      .filter(Boolean)
+
+    if (obsSinTecnicoIds.length > 0) {
+      try {
+        for (let i = 0; i < obsSinTecnicoIds.length; i += 200) {
+          const chunkIds = obsSinTecnicoIds.slice(i, i + 200)
+          const { data: histExecRows } = await supabase
+            .from('historial_estados_observaciones')
+            .select('id_obs, usuario_nombre, usuario_id, origen, estado_nuevo, created_at')
+            .in('id_obs', chunkIds)
+            .lte('created_at', endIsoUtc)
+            .order('created_at', { ascending: false })
+
+          ;(histExecRows || []).forEach(h => {
+            if (!h?.id_obs || fieldExecutorMap.has(h.id_obs)) return
+            const uNom = String(h.usuario_nombre || '').trim()
+            const uId = String(h.usuario_id || '').trim()
+            if (!uNom && !uId) return
+            if (uNom.toUpperCase().includes('APP FOTOS') || uNom.toUpperCase() === 'ADMINISTRADOR') return
+
+            const esEventoCampo = h.origen === 'app_fotos' ||
+              h.estado_nuevo === 'Solicitando Revisión' ||
+              h.estado_nuevo === 'Solicitando Revision' ||
+              h.estado_nuevo === 'Documentación' ||
+              h.estado_nuevo === 'Documentacion'
+
+            if (!esEventoCampo) return
+
+            const candidate = uNom || uId
+            if (
+              esEjecutadoPorDennis({ tecnico_ejecutor: candidate }) ||
+              esEjecutadoPorDennis({ tecnico_ejecutor: uId }) ||
+              resolveTecnicoAndCuadrilla(candidate)
+            ) {
+              fieldExecutorMap.set(h.id_obs, esEjecutadoPorDennis({ tecnico_ejecutor: uId }) ? uId : candidate)
+            }
+          })
+        }
+      } catch (execHistErr) {
+        console.warn('Aviso consultando ejecutor de campo en historial:', execHistErr.message)
+      }
+    }
+
     // 6. Mapear observaciones con los datos completos
     const rows = obsList.map(o => {
       const siteId = o.id_sitio || ''
@@ -382,14 +440,27 @@ export async function getAvancePorFecha(fechaStr, forceRefresh = false) {
       const siteInfo = sitiosMap[siteId] || {}
       const localidad = siteInfo.localidad || siteInfo.nombre_nodo || ''
 
-      const officialCuadrilla = resolveCuadrillaDeSitio(siteId, o.id_obs, sitiosMap)
+      const ejecutorHistorial = fieldExecutorMap.get(o.id_obs) || null
+      const oEnriquecida = { ...o, ejecutor_historial: ejecutorHistorial }
+      const isAmex = esAmpliacionObs(siteId, o.id_obs)
+      const isDennis = !isAmex && esEjecutadoPorDennis(oEnriquecida)
+
+      const officialCuadrilla = isDennis
+        ? 'CUADRILLA 0'
+        : resolveCuadrillaDeSitio(siteId, o.id_obs, sitiosMap)
       const cuadrillaTecnico = officialCuadrilla
 
-      // Técnico ejecutor: Proviene directamente de la base de datos (completado por el aplicativo de fotos de campo)
+      // Técnico ejecutor: Proviene directamente de la base de datos o trazabilidad de campo App Fotos
       let nombreTecnico = ''
-      if (o.tecnico_ejecutor) {
+      if (isDennis) {
+        nombreTecnico = DENNIS_NOMBRE_COMPLETO
+      } else if (o.tecnico_ejecutor) {
         const nom = resolverNombreTecnico(o.tecnico_ejecutor) || o.tecnico_ejecutor
         nombreTecnico = formatPrimerNombrePrimerApellido(nom)
+      } else if (ejecutorHistorial) {
+        const resolvedHist = resolveTecnicoAndCuadrilla(ejecutorHistorial)
+        const nomHist = resolvedHist?.tecnico || resolverNombreTecnico(ejecutorHistorial) || ejecutorHistorial
+        nombreTecnico = formatPrimerNombrePrimerApellido(nomHist)
       } else {
         // Fallback a programación del sitio o catálogo territorial oficial
         let techInfo = siteTechMap[siteId]
@@ -425,7 +496,8 @@ export async function getAvancePorFecha(fechaStr, forceRefresh = false) {
         localidad: localidad,
         tecnico: nombreTecnico,
         cuadrilla: cuadrillaTecnico,
-        tecnico_ejecutor: nombreTecnico,
+        tecnico_ejecutor: isDennis ? (o.tecnico_ejecutor || DENNIS_PERSONAL_ID) : (o.tecnico_ejecutor || null),
+        ejecutor_historial: ejecutorHistorial,
         cuadrilla_ejecutora: cuadrillaTecnico,
         estado: estadoNormalizado,
         revisor: (o.revisor && o.revisor.trim()) ? o.revisor.trim() : null,

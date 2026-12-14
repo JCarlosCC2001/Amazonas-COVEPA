@@ -601,11 +601,11 @@ export default function ModalAvanceDia({ fecha, sitiosMap = {}, onClose }) {
                 <span>↔ Desliza la tabla para ver todos los estados</span>
               </div>
 
-              {/* Matriz 1: Amazonas Original (Cuadrillas 1, 2 y 3) */}
+              {/* Matriz 1: Amazonas Original (Cuadrillas 0, 1, 2 y 3) */}
               <CuadrillasMatrixTable
                 icon={<TrendingUp size={18} color="#003060" />}
                 title="Amazonas Original"
-                subtitle="Cuadrillas 1, 2 y 3"
+                subtitle="Cuadrillas 0, 1, 2 y 3"
                 groupColumnLabel="Cuadrilla"
                 techColumnLabel="Técnicos"
                 columns={statusColumns}

@@ -121,7 +121,11 @@ export default function CuadrillasMatrixTable({
             ) : (
               rows.map(row => {
                 const cuadrillaName = row.cuadrilla || row.grupo || 'Sin Cuadrilla'
-                const techName = !presentationMode ? (formatPrimerNombrePrimerApellido(row.tecnico) || formatNombrePersona(row.tecnico) || '—') : '—'
+                const techName = !presentationMode
+                  ? (row.keepFullTechName
+                      ? (row.tecnico || '—')
+                      : (formatPrimerNombrePrimerApellido(row.tecnico) || formatNombrePersona(row.tecnico) || '—'))
+                  : '—'
                 const rowTotal = row.total ?? row.totalSemana ?? 0
                 // Eliminar subtítulos de agrupaciones anteriores (C3 + C6, Ampliación, etc.)
                 const hasSub = row.subtitulo && !row.subtitulo.includes('C3 + C6') && !row.subtitulo.includes('Ampliación') && !row.subtitulo.includes('C1 + C2') && !row.subtitulo.includes('C4 + C5')

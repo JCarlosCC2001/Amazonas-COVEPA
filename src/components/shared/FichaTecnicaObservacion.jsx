@@ -211,24 +211,20 @@ export default function FichaTecnicaObservacion({
                 >
                   Todas ({countsPorAlcance.total})
                 </button>
-                {countsPorAlcance.mismoSitio > 0 && (
-                  <button
-                    type="button"
-                    className={`ficha-rel-scope-btn${relScope === 'SITE' ? ' active' : ''}`}
-                    onClick={() => { setRelScope('SITE'); setRelEstadoFilter('ALL'); setShowAllRel(false) }}
-                  >
-                    Este sitio ({countsPorAlcance.mismoSitio})
-                  </button>
-                )}
-                {countsPorAlcance.otrosSitios > 0 && (
-                  <button
-                    type="button"
-                    className={`ficha-rel-scope-btn${relScope === 'OTHER' ? ' active' : ''}`}
-                    onClick={() => { setRelScope('OTHER'); setRelEstadoFilter('ALL'); setShowAllRel(false) }}
-                  >
-                    Otros sitios ({countsPorAlcance.otrosSitios})
-                  </button>
-                )}
+                <button
+                  type="button"
+                  className={`ficha-rel-scope-btn${relScope === 'SITE' ? ' active' : ''}`}
+                  onClick={() => { setRelScope('SITE'); setRelEstadoFilter('ALL'); setShowAllRel(false) }}
+                >
+                  Mismo sitio ({countsPorAlcance.mismoSitio})
+                </button>
+                <button
+                  type="button"
+                  className={`ficha-rel-scope-btn${relScope === 'OTHER' ? ' active' : ''}`}
+                  onClick={() => { setRelScope('OTHER'); setRelEstadoFilter('ALL'); setShowAllRel(false) }}
+                >
+                  Otros sitios ({countsPorAlcance.otrosSitios})
+                </button>
               </div>
             )}
           </div>
@@ -270,33 +266,45 @@ export default function FichaTecnicaObservacion({
               )}
 
               {/* Grilla de tarjetas clicables (código + estado + sitio) */}
-              <div className="ficha-rel-grid">
-                {visibles.map(item => (
-                  <button
-                    key={`${item.id_obs}-${item.id_sitio}`}
-                    type="button"
-                    className={`ficha-rel-item-card${item.esMismoSitio ? ' is-same-site' : ''}`}
-                    onClick={() => onSelectRelacionada && onSelectRelacionada(item)}
-                    title={`Abrir detalles de ${item.id_obs} (${item.id_sitio}${item.localidad ? ` · ${item.localidad}` : ''})`}
-                  >
-                    <div className="ficha-rel-item-top">
-                      <span className="ficha-rel-item-code ficha-tabular">{item.id_obs}</span>
-                      <span className={`estado-badge ficha-rel-item-badge ${estadoCovepaBadge(item.estadoNorm)}`}>
-                        {item.estadoNorm}
-                      </span>
-                    </div>
-                    <div className="ficha-rel-item-bottom">
-                      <span className="ficha-rel-item-site ficha-tabular">
-                        {item.id_sitio}{item.localidad ? ` · ${item.localidad}` : ''}
-                      </span>
-                      <span className="ficha-rel-item-go">
-                        {item.esMismoSitio && <span className="ficha-rel-same-tag">Mismo sitio</span>}
-                        <ArrowUpRight size={13} />
-                      </span>
-                    </div>
-                  </button>
-                ))}
-              </div>
+              {visibles.length === 0 ? (
+                <div className="ficha-rel-empty">
+                  <span>
+                    {relScope === 'SITE'
+                      ? 'No hay otras observaciones de esta misma partida en este sitio.'
+                      : relScope === 'OTHER'
+                        ? 'No hay otras observaciones de esta misma partida en otros sitios.'
+                        : 'No hay observaciones que coincidan con el filtro seleccionado.'}
+                  </span>
+                </div>
+              ) : (
+                <div className="ficha-rel-grid">
+                  {visibles.map(item => (
+                    <button
+                      key={`${item.id_obs}-${item.id_sitio}`}
+                      type="button"
+                      className={`ficha-rel-item-card${item.esMismoSitio ? ' is-same-site' : ''}`}
+                      onClick={() => onSelectRelacionada && onSelectRelacionada(item)}
+                      title={`Abrir detalles de ${item.id_obs} (${item.id_sitio}${item.localidad ? ` · ${item.localidad}` : ''})`}
+                    >
+                      <div className="ficha-rel-item-top">
+                        <span className="ficha-rel-item-code ficha-tabular">{item.id_obs}</span>
+                        <span className={`estado-badge ficha-rel-item-badge ${estadoCovepaBadge(item.estadoNorm)}`}>
+                          {item.estadoNorm}
+                        </span>
+                      </div>
+                      <div className="ficha-rel-item-bottom">
+                        <span className="ficha-rel-item-site ficha-tabular">
+                          {item.id_sitio}{item.localidad ? ` · ${item.localidad}` : ''}
+                        </span>
+                        <span className="ficha-rel-item-go">
+                          {item.esMismoSitio && <span className="ficha-rel-same-tag">Mismo sitio</span>}
+                          <ArrowUpRight size={13} />
+                        </span>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
 
               {relacionadasFiltradas.length > limitInicial && (
                 <div className="ficha-rel-footer">

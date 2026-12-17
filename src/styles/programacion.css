@@ -5094,9 +5094,19 @@
 /* Ficha Técnica Reorganizada: Barra compacta + Tarjeta de Protocolo (Ítem / Sub-ítem) */
 .ficha-meta-strip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
   gap: 0.5rem;
   margin-bottom: 0.65rem;
+}
+
+.obs-meta-card-wide {
+  grid-column: span 2;
+}
+
+@media (max-width: 640px) {
+  .obs-meta-card-wide {
+    grid-column: span 1;
+  }
 }
 
 .ficha-protocolo-card {

@@ -43,7 +43,7 @@ import { getCachedSitiosAsignados, ASIGNACIONES_BASE } from '../services/sitiosS
 import MetricCard, { MetricGrid } from '../components/shared/MetricCard'
 import ErpTable from '../components/shared/ErpTable'
 import ModalConfirmacionEstado, { esEstadoProtegido, esEstadoRequiereConfirmacion } from '../components/shared/ModalConfirmacionEstado'
-import { resolverInfoProtocolo, construirFichaTecnicaEstructurada } from '../utils/protocolosCatalogo'
+import { resolverInfoProtocolo, construirFichaTecnicaEstructurada, resolverDatosGeograficosSitio } from '../utils/protocolosCatalogo'
 import { estadoCovepaBadge, hasMeaningfulText, getPeruDateStr, getPeruISOString, formatPrimerNombrePrimerApellido } from '../utils/helpers'
 
 // Fallback canónico con los 8 técnicos oficiales con cuadrilla designada
@@ -100,7 +100,7 @@ function ModalDetalleObservacion({ obs, sitiosMap = {}, gilatOptions = [], onClo
   const delayTimeRef = useRef(delayTimeVal)
   delayTimeRef.current = delayTimeVal
 
-  const sitioInfo = sitiosMap[obsLocal?.id_sitio] || {}
+  const sitioInfo = resolverDatosGeograficosSitio(obsLocal?.id_sitio, sitiosMap)
   const localidad = sitioInfo.localidad || sitioInfo.nombre_nodo || ''
   const cuadrilla = sitioInfo.cuadrilla || ''
   const zona = sitioInfo.zona || ''
@@ -885,9 +885,9 @@ function ModalDetalleObservacion({ obs, sitiosMap = {}, gilatOptions = [], onClo
             )}
           </div>
 
-          {/* 2. FICHA TÉCNICA REORGANIZADA Y DEDUPLICADA */}
+          {/* 2. FICHA TÉCNICA COMPLETA DE LA OBSERVACIÓN */}
           {(() => {
-            const ficha = construirFichaTecnicaEstructurada(obsLocal)
+            const ficha = construirFichaTecnicaEstructurada(obsLocal, sitioInfo)
 
             return (
               <>
@@ -895,30 +895,58 @@ function ModalDetalleObservacion({ obs, sitiosMap = {}, gilatOptions = [], onClo
                   <Info size={14} /> Ficha Técnica de la Observación
                 </div>
 
-                {/* Bloque 1: Clasificación Técnica (Hito, Protocolo, Ítem y Sub-ítem siempre visibles) */}
-                <div className="ficha-protocolo-card">
-                  <div className="ficha-protocolo-header">
-                    <div className="ficha-protocolo-header-tags">
-                      <span className="ficha-hito-pill">Hito: {ficha.hito}</span>
-                      <span className="ficha-proto-name">Protocolo: {ficha.protocolo}</span>
+                {/* Campos de Identificación, Ubicación, Hito, Protocolo y Subsistema */}
+                <div className="ficha-meta-strip">
+                  {ficha.tarjetasCampos.map(campo => (
+                    <div
+                      key={campo.key}
+                      className={`obs-meta-card${campo.wide ? ' obs-meta-card-wide' : ''}`}
+                    >
+                      <span className="obs-meta-label">{campo.label}</span>
+                      <span
+                        className="obs-meta-value"
+                        style={{
+                          ...(campo.isCode ? { fontVariantNumeric: 'tabular-nums' } : {}),
+                          ...(campo.highlight ? { fontWeight: 'var(--fw-bold)', color: '#003060' } : {})
+                        }}
+                      >
+                        {campo.value}
+                      </span>
                     </div>
-                  </div>
+                  ))}
+                </div>
+
+                {/* Filas siempre visibles de Ítem y Sub-ítem (valor asignado + info adicional del JSON seguida) */}
+                <div className="ficha-protocolo-card">
                   <div className="ficha-protocolo-rows">
-                    {ficha.filasPartida.map(fila => (
-                      <div key={fila.key} className="ficha-protocolo-row">
-                        <span className="ficha-proto-code-pill">{fila.badge}</span>
-                        <span
-                          className="ficha-proto-text"
-                          style={fila.texto === '—' ? { color: 'var(--text-muted)' } : undefined}
-                        >
-                          {fila.texto}
-                        </span>
-                      </div>
-                    ))}
+                    <div className="ficha-protocolo-row">
+                      <span className="ficha-proto-code-pill">Ítem</span>
+                      <span
+                        className="ficha-proto-text"
+                        style={ficha.itemRow.asignado === '—' ? { color: 'var(--text-muted)' } : undefined}
+                      >
+                        <strong style={{ color: ficha.itemRow.asignado === '—' ? 'var(--text-muted)' : '#003060', fontVariantNumeric: 'tabular-nums' }}>
+                          {ficha.itemRow.asignado}
+                        </strong>
+                        {ficha.itemRow.adicionalJson ? ` — ${ficha.itemRow.adicionalJson}` : ''}
+                      </span>
+                    </div>
+                    <div className="ficha-protocolo-row">
+                      <span className="ficha-proto-code-pill">Sub-ítem</span>
+                      <span
+                        className="ficha-proto-text"
+                        style={ficha.subItemRow.asignado === '—' ? { color: 'var(--text-muted)' } : undefined}
+                      >
+                        <strong style={{ color: ficha.subItemRow.asignado === '—' ? 'var(--text-muted)' : '#003060', fontVariantNumeric: 'tabular-nums' }}>
+                          {ficha.subItemRow.asignado}
+                        </strong>
+                        {ficha.subItemRow.adicionalJson ? ` — ${ficha.subItemRow.adicionalJson}` : ''}
+                      </span>
+                    </div>
                   </div>
                 </div>
 
-                {/* Bloque 2: Acuerdo de Subsanación y Comentarios del Expediente (sin duplicados) */}
+                {/* Bloques de Detalle, Comentarios y Acuerdo de Subsanación (solo los que tienen información) */}
                 {ficha.bloquesComentarios.length > 0 && (
                   <div className="prog-obs-blocks-wrap">
                     {ficha.bloquesComentarios.map(bloque => (

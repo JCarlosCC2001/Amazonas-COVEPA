@@ -23,7 +23,7 @@ import ModalConfirmacionEstado, { esEstadoProtegido, esEstadoRequiereConfirmacio
 import ModalDesignarTecnico from '../shared/ModalDesignarTecnico'
 import { hasMeaningfulText, getPeruDateStr, getPeruISOString, getInitials, getCargoClass, formatPrimerNombrePrimerApellido } from '../../utils/helpers'
 import { resolveCuadrillaDeSitio, normalizarEstadoObservacion, resolverNombreTecnico } from '../../shared/reportesCore.js'
-import { resolverInfoProtocolo, construirFichaTecnicaEstructurada } from '../../utils/protocolosCatalogo.js'
+import { resolverInfoProtocolo, construirFichaTecnicaEstructurada, resolverDatosGeograficosSitio } from '../../utils/protocolosCatalogo.js'
 import { supabase } from '../../lib/supabase'
 // SUBCOMPONENTE: Modal Detalle de Programación y Observaciones
 // Ventana emergente centrada con edición, eliminación, gestión de observaciones
@@ -1048,14 +1048,15 @@ export default function ModalDetallesProgramacion({
               const isLockedForNonAdmin = !isAdmin && isProtectedCurrent
               const showRevisorYFecha = currentEstado !== 'Pendiente' && currentEstado !== 'Solicitando Revisión' && currentEstado !== 'En Revisión' && currentEstado !== 'En Revision' && currentEstado !== 'Documentación' && currentEstado !== 'Documentacion' && currentEstado !== 'Crítico' && currentEstado !== 'Critico'
               const infoProtocolo = resolverInfoProtocolo(obs)
-              const ficha = construirFichaTecnicaEstructurada(obs)
+              const obsSitioGeo = resolverDatosGeograficosSitio(obs.id_sitio || currentSitioId, sitiosMap)
+              const ficha = construirFichaTecnicaEstructurada(
+                { ...obs, id_sitio: obs.id_sitio || currentSitioId },
+                { ...siteInfo, ...obsSitioGeo }
+              )
               const subsistemaVisible = obs.subsistema || infoProtocolo?.descripcionItem || ''
               const itemVisible = obs.item || infoProtocolo?.itemCodigo || ''
               const subItemVisible = infoProtocolo?.subItemCodigo || obs.sub_item || ''
-              const tieneContenidoFicha = Boolean(
-                ficha.filasPartida.length > 0 ||
-                ficha.bloquesComentarios.length > 0
-              )
+              const tieneContenidoFicha = true
 
               return (
                 <div key={obs.id_obs} className="prog-obs-card-item">
@@ -1239,28 +1240,55 @@ export default function ModalDetallesProgramacion({
                       </div>
                     )}
 
-                    {/* Bloque desplegable de Clasificación de Protocolo y Comentarios Deduplicados */}
+                    {/* Bloque desplegable con los 16 campos de Ficha Técnica y Comentarios Deduplicados */}
                     {expandedFichaIds[obs.id_obs] && (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '0.65rem' }}>
-                        <div className="ficha-protocolo-card" style={{ marginBottom: 0 }}>
-                          <div className="ficha-protocolo-header">
-                            <div className="ficha-protocolo-header-tags">
-                              <span className="ficha-hito-pill">Hito: {ficha.hito}</span>
-                              <span className="ficha-proto-name">Protocolo: {ficha.protocolo}</span>
+                        <div className="ficha-meta-strip" style={{ marginBottom: 0 }}>
+                          {ficha.tarjetasCampos.map(campo => (
+                            <div
+                              key={campo.key}
+                              className={`obs-meta-card${campo.wide ? ' obs-meta-card-wide' : ''}`}
+                            >
+                              <span className="obs-meta-label">{campo.label}</span>
+                              <span
+                                className="obs-meta-value"
+                                style={{
+                                  ...(campo.isCode ? { fontVariantNumeric: 'tabular-nums' } : {}),
+                                  ...(campo.highlight ? { fontWeight: 'var(--fw-bold)', color: '#003060' } : {})
+                                }}
+                              >
+                                {campo.value}
+                              </span>
                             </div>
-                          </div>
+                          ))}
+                        </div>
+
+                        <div className="ficha-protocolo-card" style={{ marginBottom: 0 }}>
                           <div className="ficha-protocolo-rows">
-                            {ficha.filasPartida.map(fila => (
-                              <div key={fila.key} className="ficha-protocolo-row">
-                                <span className="ficha-proto-code-pill">{fila.badge}</span>
-                                <span
-                                  className="ficha-proto-text"
-                                  style={fila.texto === '—' ? { color: 'var(--text-muted)' } : undefined}
-                                >
-                                  {fila.texto}
-                                </span>
-                              </div>
-                            ))}
+                            <div className="ficha-protocolo-row">
+                              <span className="ficha-proto-code-pill">Ítem</span>
+                              <span
+                                className="ficha-proto-text"
+                                style={ficha.itemRow.asignado === '—' ? { color: 'var(--text-muted)' } : undefined}
+                              >
+                                <strong style={{ color: ficha.itemRow.asignado === '—' ? 'var(--text-muted)' : '#003060', fontVariantNumeric: 'tabular-nums' }}>
+                                  {ficha.itemRow.asignado}
+                                </strong>
+                                {ficha.itemRow.adicionalJson ? ` — ${ficha.itemRow.adicionalJson}` : ''}
+                              </span>
+                            </div>
+                            <div className="ficha-protocolo-row">
+                              <span className="ficha-proto-code-pill">Sub-ítem</span>
+                              <span
+                                className="ficha-proto-text"
+                                style={ficha.subItemRow.asignado === '—' ? { color: 'var(--text-muted)' } : undefined}
+                              >
+                                <strong style={{ color: ficha.subItemRow.asignado === '—' ? 'var(--text-muted)' : '#003060', fontVariantNumeric: 'tabular-nums' }}>
+                                  {ficha.subItemRow.asignado}
+                                </strong>
+                                {ficha.subItemRow.adicionalJson ? ` — ${ficha.subItemRow.adicionalJson}` : ''}
+                              </span>
+                            </div>
                           </div>
                         </div>
 

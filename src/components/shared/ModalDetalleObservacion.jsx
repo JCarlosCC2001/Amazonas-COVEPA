@@ -605,7 +605,7 @@ export default function ModalDetalleObservacion({ obs, sitiosMap = {}, gilatOpti
                     </span>
                   )}
                 </div>
-                <div className="prog-obs-status-select-wrap" style={{ width: '100%' }}>
+                <div className="prog-obs-status-select-wrap modal-audit-control-wrap">
                   <select
                     value={currentEstado}
                     disabled={updating || isReadOnly || isLockedForNonAdmin}
@@ -641,7 +641,7 @@ export default function ModalDetalleObservacion({ obs, sitiosMap = {}, gilatOpti
                     Revisado por
                   </span>
                 </div>
-                <div style={{ width: '100%' }}>
+                <div className="modal-audit-control-wrap">
                   <select
                     value={esRevisorGilat(currentRevisor, gilatOptions) ? currentRevisor : ''}
                     disabled={updating || isReadOnly || !showRevisorYFecha}
@@ -672,7 +672,7 @@ export default function ModalDetalleObservacion({ obs, sitiosMap = {}, gilatOpti
                     Técnico Ejecutor
                   </span>
                 </div>
-                <div style={{ width: '100%' }}>
+                <div className="modal-audit-control-wrap">
                   <select
                     value={currentTecnicoValue}
                     disabled={updating || isReadOnly}
@@ -717,7 +717,7 @@ export default function ModalDetalleObservacion({ obs, sitiosMap = {}, gilatOpti
                     Fecha de Actualización
                   </span>
                 </div>
-                <div style={{ width: '100%' }}>
+                <div className="modal-audit-control-wrap">
                   <input
                     type="date"
                     value={currentFecha ? getPeruDateStr(currentFecha) : ''}

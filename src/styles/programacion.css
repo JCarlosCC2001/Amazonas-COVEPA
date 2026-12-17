@@ -4758,19 +4758,34 @@
 /* Cuadros uniformes de Auditoría COVEPA */
 .prog-obs-audit-fields-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.15fr) minmax(0, 1.15fr) minmax(0, 0.85fr);
   gap: 0.65rem;
   margin-bottom: 0.85rem;
+}
+
+@media (max-width: 860px) {
+  .prog-obs-audit-fields-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .prog-obs-audit-fields-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .prog-obs-audit-field-card {
   background: #ffffff;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
-  padding: 0.45rem 0.65rem;
+  padding: 0.5rem 0.65rem;
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   gap: 0.35rem;
+  min-width: 0;
+  overflow: hidden;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
@@ -4784,6 +4799,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.25rem;
+  min-width: 0;
 }
 
 .prog-obs-audit-field-label {
@@ -4795,10 +4811,16 @@
   display: flex;
   align-items: center;
   gap: 4px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .prog-obs-audit-field-select {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   height: 34px;
   padding: 0 0.65rem;
   font-size: var(--text-xs);
@@ -4807,6 +4829,7 @@
   border: 1px solid;
   cursor: pointer;
   outline: none;
+  box-sizing: border-box;
   transition: all 0.15s ease;
 }
 
@@ -5557,8 +5580,24 @@
   font-weight: var(--fw-bold);
 }
 
-.modal-audit-control {
-  margin-top: 0.25rem;
+.modal-audit-control-wrap {
+  width: 100%;
+  min-width: 0;
+}
+
+.prog-obs-audit-field-card .modal-audit-control {
+  width: 100%;
+  max-width: 100% !important;
+  min-width: 0;
+  height: 34px;
+  padding: 0 0.55rem;
+  margin-top: 0;
+  box-sizing: border-box;
+  text-align: left !important;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .modal-demora-fecha {

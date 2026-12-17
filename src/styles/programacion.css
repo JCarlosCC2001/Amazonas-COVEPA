@@ -3171,6 +3171,10 @@
   gap: 0.9rem;
 }
 
+.prog-details-modal-body > * {
+  flex-shrink: 0;
+}
+
 .prog-details-modal-actions {
   display: flex;
   align-items: center;
@@ -5096,7 +5100,8 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
   gap: 0.5rem;
-  margin-bottom: 0.65rem;
+  margin-bottom: 0.35rem;
+  flex-shrink: 0;
 }
 
 .obs-meta-card-wide {
@@ -5110,11 +5115,11 @@
 }
 
 .ficha-protocolo-card {
-  background: #ffffff;
+  background: #f8fafc;
   border: 1px solid #cbd5e1;
   border-radius: 10px;
-  overflow: hidden;
-  margin-bottom: 0.65rem;
+  margin-bottom: 0.35rem;
+  flex-shrink: 0;
 }
 
 .ficha-protocolo-header {

@@ -254,76 +254,46 @@ export function construirFichaTecnicaEstructurada(obs) {
   const rawSub = esTextoSignificativo(obs.sub_item) ? String(obs.sub_item).trim().toUpperCase() : ''
   const rawSubsistema = esTextoSignificativo(obs.subsistema) ? String(obs.subsistema).trim() : ''
 
-  const itemCodigo = infoProto?.itemCodigo || rawItem
-  const subItemCodigo = infoProto?.subItemCodigo || rawSub
-  const itemDescripcion = infoProto?.descripcionItem || rawSubsistema || ''
-  const subItemDetalle = infoProto?.detalleSubItem || ''
+  const itemCodigo = infoProto?.itemCodigo || rawItem || '—'
+  const subItemCodigo = infoProto?.subItemCodigo || rawSub || '—'
 
-  // Construir filas limpias de partida técnica (Ítem y Sub-ítem) sin repetir "OTROS" ni cajas vacías
-  const filasPartida = []
-
-  const esOtrosGenerico =
-    (!itemCodigo || itemCodigo === 'OTROS') &&
-    (!subItemCodigo || subItemCodigo === 'OTROS') &&
-    (!itemDescripcion || normalizarParaComparar(itemDescripcion) === 'OTROS') &&
-    !subItemDetalle
-
-  if (esOtrosGenerico) {
-    if (rawSubsistema || rawSub || rawItem) {
-      filasPartida.push({
-        key: 'partida-otros',
-        badge: 'Partida / Subsistema',
-        texto: rawSubsistema || rawSub || rawItem
-      })
-    }
-  } else {
-    const subEsRedundanteConItem =
-      !subItemDetalle &&
-      (!subItemCodigo || subItemCodigo === itemCodigo || normalizarParaComparar(subItemCodigo) === normalizarParaComparar(itemDescripcion))
-
-    // Si aún no hay glosa de sub-ítem en catálogo (ej. Hito 3), combinar "Ítem 6 · Sub 6.12" en una sola fila limpia
-    const combinarCodigosEnUnaFila = !subItemDetalle && !subEsRedundanteConItem && Boolean(subItemCodigo)
-
-    if (itemCodigo || itemDescripcion || combinarCodigosEnUnaFila) {
-      let badgeItem = itemCodigo ? `Ítem ${itemCodigo}` : 'Subsistema'
-      if (combinarCodigosEnUnaFila) {
-        badgeItem = itemCodigo ? `Ítem ${itemCodigo} · ${subItemCodigo}` : `Sub-ítem ${subItemCodigo}`
-      }
-      filasPartida.push({
-        key: 'item',
-        badge: badgeItem,
-        texto: itemDescripcion || (itemCodigo ? `Partida ${itemCodigo}` : subItemCodigo)
-      })
-    }
-
-    // Si en BD había un subsistema distinto a la Descripción oficial del Ítem, conservarlo sin perder info
-    if (
-      rawSubsistema &&
-      infoProto?.descripcionItem &&
-      !textoContenidoEn(rawSubsistema, infoProto.descripcionItem) &&
-      !textoContenidoEn(infoProto.descripcionItem, rawSubsistema)
-    ) {
-      filasPartida.push({
-        key: 'subsistema-extra',
-        badge: 'Subsistema',
-        texto: rawSubsistema
-      })
-    }
-
-    if (subItemDetalle) {
-      filasPartida.push({
-        key: 'subitem',
-        badge: subItemCodigo ? `Sub-ítem ${subItemCodigo}` : 'Sub-ítem',
-        texto: subItemDetalle
-      })
-    }
+  // Descripción asociada al ÍTEM (del catálogo JSON o del campo subsistema de la BD)
+  let itemDescripcion = infoProto?.descripcionItem || rawSubsistema || '—'
+  if (
+    rawSubsistema &&
+    infoProto?.descripcionItem &&
+    !textoContenidoEn(rawSubsistema, infoProto.descripcionItem) &&
+    !textoContenidoEn(infoProto.descripcionItem, rawSubsistema)
+  ) {
+    itemDescripcion = `${infoProto.descripcionItem} (${rawSubsistema})`
   }
+
+  // Detalle asociado al SUB-ÍTEM (del catálogo JSON)
+  const subItemDetalle = infoProto?.detalleSubItem || '—'
+
+  // Siempre mostrar explícitamente Ítem y Sub-ítem para que siempre se vea a qué Hito, Ítem y Sub-ítem pertenece
+  const filasPartida = [
+    {
+      key: 'item',
+      label: 'Ítem',
+      codigo: itemCodigo,
+      badge: `Ítem: ${itemCodigo}`,
+      texto: itemDescripcion
+    },
+    {
+      key: 'subitem',
+      label: 'Sub-ítem',
+      codigo: subItemCodigo,
+      badge: `Sub-ítem: ${subItemCodigo}`,
+      texto: subItemDetalle
+    }
+  ]
 
   // Construir bloques de expediente/comentarios eliminando duplicados exactos o contenidos
   const bloquesComentarios = []
   const textosYaMostrados = []
 
-  if (subItemDetalle) {
+  if (subItemDetalle && subItemDetalle !== '—') {
     textosYaMostrados.push(subItemDetalle)
   }
 

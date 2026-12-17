@@ -5152,7 +5152,7 @@
 
 .ficha-protocolo-row {
   display: grid;
-  grid-template-columns: 135px 1fr;
+  grid-template-columns: minmax(145px, max-content) 1fr;
   align-items: baseline;
   gap: 0.75rem;
   padding: 0.55rem 0.85rem;

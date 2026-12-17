@@ -514,7 +514,9 @@ function ModalDetalleObservacion({ obs, sitiosMap = {}, gilatOptions = [], onClo
               <div className="prog-details-site-texts">
                 <div className="prog-details-title-line">
                   <span className="prog-details-site-title">{obsLocal.id_obs}</span>
-                  <span className="prog-details-site-loc">· {obsLocal.id_sitio}{localidad ? ` · ${localidad}` : ''}{zona ? ` · ${zona}` : ''}</span>
+                  <span className="prog-details-site-loc">
+                    · {obsLocal.id_sitio}{localidad ? ` · ${localidad}` : ''}{zona ? ` · ${zona}` : ''}{cuadrilla ? ` · ${cuadrilla}` : ''}
+                  </span>
                 </div>
               </div>
             </div>
@@ -886,8 +888,6 @@ function ModalDetalleObservacion({ obs, sitiosMap = {}, gilatOptions = [], onClo
           {/* 2. FICHA TÉCNICA REORGANIZADA Y DEDUPLICADA */}
           {(() => {
             const ficha = construirFichaTecnicaEstructurada(obsLocal)
-            const ubicacionTexto = localidad ? `${obsLocal.id_sitio} · ${localidad}` : (obsLocal.id_sitio || '—')
-            const asignacionTexto = [zona, cuadrilla || 'Sin Cuadrilla'].filter(Boolean).join(' · ')
 
             return (
               <>
@@ -895,59 +895,30 @@ function ModalDetalleObservacion({ obs, sitiosMap = {}, gilatOptions = [], onClo
                   <Info size={14} /> Ficha Técnica de la Observación
                 </div>
 
-                {/* Bloque 1: Franja compacta de ubicación, asignación y estados externos */}
-                <div className="ficha-meta-strip">
-                  <div className="obs-meta-card">
-                    <span className="obs-meta-label">Código Obs</span>
-                    <span className="obs-meta-value" style={{ fontWeight: 'var(--fw-bold)', color: '#003060', fontVariantNumeric: 'tabular-nums' }}>
-                      {obsLocal.id_obs}
-                    </span>
-                  </div>
-                  <div className="obs-meta-card">
-                    <span className="obs-meta-label">Sitio · Localidad</span>
-                    <span className="obs-meta-value" style={{ fontVariantNumeric: 'tabular-nums' }}>
-                      {ubicacionTexto}
-                    </span>
-                  </div>
-                  <div className="obs-meta-card">
-                    <span className="obs-meta-label">Zona · Cuadrilla</span>
-                    <span className="obs-meta-value">{asignacionTexto || '—'}</span>
-                  </div>
-                  <div className="obs-meta-card">
-                    <span className="obs-meta-label">Estado GILAT</span>
-                    <span className="obs-meta-value" style={{ fontWeight: 'var(--fw-bold)', color: '#0369a1' }}>
-                      {obsLocal.estado_gilat || '—'}
-                    </span>
-                  </div>
-                  <div className="obs-meta-card">
-                    <span className="obs-meta-label">Estado PRONATEL</span>
-                    <span className="obs-meta-value" style={{ fontWeight: 'var(--fw-bold)', color: '#6b21a8' }}>
-                      {obsLocal.estado_pronatel || '—'}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Bloque 2: Tarjeta Unificada de Clasificación de Protocolo (Hito, Protocolo, Ítem y Sub-ítem) */}
+                {/* Bloque 1: Clasificación Técnica (Hito, Protocolo, Ítem y Sub-ítem siempre visibles) */}
                 <div className="ficha-protocolo-card">
                   <div className="ficha-protocolo-header">
                     <div className="ficha-protocolo-header-tags">
-                      <span className="ficha-hito-pill">{ficha.hito}</span>
+                      <span className="ficha-hito-pill">Hito: {ficha.hito}</span>
                       <span className="ficha-proto-name">Protocolo: {ficha.protocolo}</span>
                     </div>
                   </div>
-                  {ficha.filasPartida.length > 0 && (
-                    <div className="ficha-protocolo-rows">
-                      {ficha.filasPartida.map(fila => (
-                        <div key={fila.key} className="ficha-protocolo-row">
-                          <span className="ficha-proto-code-pill">{fila.badge}</span>
-                          <span className="ficha-proto-text">{fila.texto}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                  <div className="ficha-protocolo-rows">
+                    {ficha.filasPartida.map(fila => (
+                      <div key={fila.key} className="ficha-protocolo-row">
+                        <span className="ficha-proto-code-pill">{fila.badge}</span>
+                        <span
+                          className="ficha-proto-text"
+                          style={fila.texto === '—' ? { color: 'var(--text-muted)' } : undefined}
+                        >
+                          {fila.texto}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
 
-                {/* Bloque 3: Acuerdo de Subsanación y Comentarios del Expediente (sin duplicados) */}
+                {/* Bloque 2: Acuerdo de Subsanación y Comentarios del Expediente (sin duplicados) */}
                 {ficha.bloquesComentarios.length > 0 && (
                   <div className="prog-obs-blocks-wrap">
                     {ficha.bloquesComentarios.map(bloque => (

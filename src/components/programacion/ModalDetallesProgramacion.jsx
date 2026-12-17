@@ -824,6 +824,7 @@ export default function ModalDetallesProgramacion({
                   {siteInfo.zona && (
                     <span className="prog-details-site-loc">· {siteInfo.zona}</span>
                   )}
+                  <span className="prog-details-site-loc">· {resolveCuadrillaDeSitio(currentSitioId, '', sitiosMap)}</span>
                 </div>
               </div>
             </div>
@@ -1244,20 +1245,23 @@ export default function ModalDetallesProgramacion({
                         <div className="ficha-protocolo-card" style={{ marginBottom: 0 }}>
                           <div className="ficha-protocolo-header">
                             <div className="ficha-protocolo-header-tags">
-                              <span className="ficha-hito-pill">{ficha.hito}</span>
+                              <span className="ficha-hito-pill">Hito: {ficha.hito}</span>
                               <span className="ficha-proto-name">Protocolo: {ficha.protocolo}</span>
                             </div>
                           </div>
-                          {ficha.filasPartida.length > 0 && (
-                            <div className="ficha-protocolo-rows">
-                              {ficha.filasPartida.map(fila => (
-                                <div key={fila.key} className="ficha-protocolo-row">
-                                  <span className="ficha-proto-code-pill">{fila.badge}</span>
-                                  <span className="ficha-proto-text">{fila.texto}</span>
-                                </div>
-                              ))}
-                            </div>
-                          )}
+                          <div className="ficha-protocolo-rows">
+                            {ficha.filasPartida.map(fila => (
+                              <div key={fila.key} className="ficha-protocolo-row">
+                                <span className="ficha-proto-code-pill">{fila.badge}</span>
+                                <span
+                                  className="ficha-proto-text"
+                                  style={fila.texto === '—' ? { color: 'var(--text-muted)' } : undefined}
+                                >
+                                  {fila.texto}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
                         </div>
 
                         {ficha.bloquesComentarios.map(bloque => (

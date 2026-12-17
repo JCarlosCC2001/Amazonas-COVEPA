@@ -404,10 +404,10 @@ export async function getSitiosObservacionesResumen(sitiosIds = []) {
 // 8. Obtener observaciones detalladas de un sitio
 // ────────────────────────────────────────────────────────────
 export async function getObservacionesSitioDetalle(idSitio) {
-  // Intentar traer campos con hito, item, sub_item, comentario_inicial, revisor, protocolo, subsistema, demoras y tiempos
-  const selectConRevisor = 'id_obs, id_sitio, hito, protocolo, subsistema, item, sub_item, detalle, comentario_inicial, acuerdo_subsanacion, estado_covepa, fecha_subsanacion, comentario_covepa, revisor, justificacion_demora, fecha_registro_demora, tiempo_ejecucion_real, tiempo_ejecucion_demora, tecnico_ejecutor'
-  const selectConValidador = 'id_obs, id_sitio, hito, protocolo, subsistema, item, sub_item, detalle, comentario_inicial, acuerdo_subsanacion, estado_covepa, fecha_subsanacion, comentario_covepa, validado_por, justificacion_demora'
-  const selectSinRevisor = 'id_obs, id_sitio, hito, protocolo, subsistema, item, sub_item, detalle, comentario_inicial, acuerdo_subsanacion, estado_covepa, fecha_subsanacion, comentario_covepa, justificacion_demora'
+  // Intentar traer campos con hito, item, sub_item, comentarios de expediente, revisor, protocolo, subsistema, demoras y tiempos
+  const selectConRevisor = 'id_obs, id_sitio, hito, protocolo, subsistema, item, sub_item, detalle, comentario_inicial, comentario_complementario, comentario_final, comentario_pronatel, acuerdo_subsanacion, estado_covepa, fecha_subsanacion, comentario_covepa, revisor, justificacion_demora, fecha_registro_demora, tiempo_ejecucion_real, tiempo_ejecucion_demora, tecnico_ejecutor'
+  const selectConValidador = 'id_obs, id_sitio, hito, protocolo, subsistema, item, sub_item, detalle, comentario_inicial, comentario_complementario, comentario_final, comentario_pronatel, acuerdo_subsanacion, estado_covepa, fecha_subsanacion, comentario_covepa, validado_por, justificacion_demora'
+  const selectSinRevisor = 'id_obs, id_sitio, hito, protocolo, subsistema, item, sub_item, detalle, comentario_inicial, comentario_complementario, comentario_final, comentario_pronatel, acuerdo_subsanacion, estado_covepa, fecha_subsanacion, comentario_covepa, justificacion_demora'
 
   let { data, error } = await supabase
     .from('observaciones')

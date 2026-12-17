@@ -209,3 +209,197 @@ export function resolverInfoProtocolo(obs) {
     detalleSubItem
   }
 }
+
+function esTextoSignificativo(val) {
+  if (val === null || val === undefined) return false
+  const s = String(val).trim()
+  if (!s) return false
+  const low = s.toLowerCase()
+  if (s === '0' || s === '-' || s === '—' || s === '*' || low === 'null' || low === 'undefined') return false
+  if (/^#[a-z¡!/?]+!?$/i.test(s)) return false // Filtra errores residuales de Excel (#VALUE!, #N/A, #REF!, #¡VALOR!)
+  return true
+}
+
+function normalizarParaComparar(val) {
+  if (!esTextoSignificativo(val)) return ''
+  return normalizarClaveSinTildes(val).replace(/[.;:,]+$/g, '')
+}
+
+function textoContenidoEn(corto, largo) {
+  const nCorto = normalizarParaComparar(corto)
+  const nLargo = normalizarParaComparar(largo)
+  if (!nCorto || !nLargo) return false
+  return nCorto === nLargo || nLargo.includes(nCorto)
+}
+
+/**
+ * Organiza la información técnica de una observación eliminando textos redundantes o duplicados
+ * entre Subsistema / Ítem / Sub-ítem y entre Detalle / Comentario Inicial / Complementario / Final / PRONATEL.
+ */
+export function construirFichaTecnicaEstructurada(obs) {
+  if (!obs || typeof obs !== 'object') {
+    return {
+      hito: '—',
+      protocolo: '—',
+      filasPartida: [],
+      bloquesComentarios: []
+    }
+  }
+
+  const infoProto = resolverInfoProtocolo(obs)
+  const hito = esTextoSignificativo(obs.hito) ? String(obs.hito).trim() : (infoProto?.hito || '—')
+  const protocolo = esTextoSignificativo(obs.protocolo) ? String(obs.protocolo).trim() : (infoProto?.protocolo || '—')
+
+  const rawItem = esTextoSignificativo(obs.item) ? limpiarCodigoItem(obs.item) : ''
+  const rawSub = esTextoSignificativo(obs.sub_item) ? String(obs.sub_item).trim().toUpperCase() : ''
+  const rawSubsistema = esTextoSignificativo(obs.subsistema) ? String(obs.subsistema).trim() : ''
+
+  const itemCodigo = infoProto?.itemCodigo || rawItem
+  const subItemCodigo = infoProto?.subItemCodigo || rawSub
+  const itemDescripcion = infoProto?.descripcionItem || rawSubsistema || ''
+  const subItemDetalle = infoProto?.detalleSubItem || ''
+
+  // Construir filas limpias de partida técnica (Ítem y Sub-ítem) sin repetir "OTROS" ni cajas vacías
+  const filasPartida = []
+
+  const esOtrosGenerico =
+    (!itemCodigo || itemCodigo === 'OTROS') &&
+    (!subItemCodigo || subItemCodigo === 'OTROS') &&
+    (!itemDescripcion || normalizarParaComparar(itemDescripcion) === 'OTROS') &&
+    !subItemDetalle
+
+  if (esOtrosGenerico) {
+    if (rawSubsistema || rawSub || rawItem) {
+      filasPartida.push({
+        key: 'partida-otros',
+        badge: 'Partida / Subsistema',
+        texto: rawSubsistema || rawSub || rawItem
+      })
+    }
+  } else {
+    const subEsRedundanteConItem =
+      !subItemDetalle &&
+      (!subItemCodigo || subItemCodigo === itemCodigo || normalizarParaComparar(subItemCodigo) === normalizarParaComparar(itemDescripcion))
+
+    // Si aún no hay glosa de sub-ítem en catálogo (ej. Hito 3), combinar "Ítem 6 · Sub 6.12" en una sola fila limpia
+    const combinarCodigosEnUnaFila = !subItemDetalle && !subEsRedundanteConItem && Boolean(subItemCodigo)
+
+    if (itemCodigo || itemDescripcion || combinarCodigosEnUnaFila) {
+      let badgeItem = itemCodigo ? `Ítem ${itemCodigo}` : 'Subsistema'
+      if (combinarCodigosEnUnaFila) {
+        badgeItem = itemCodigo ? `Ítem ${itemCodigo} · ${subItemCodigo}` : `Sub-ítem ${subItemCodigo}`
+      }
+      filasPartida.push({
+        key: 'item',
+        badge: badgeItem,
+        texto: itemDescripcion || (itemCodigo ? `Partida ${itemCodigo}` : subItemCodigo)
+      })
+    }
+
+    // Si en BD había un subsistema distinto a la Descripción oficial del Ítem, conservarlo sin perder info
+    if (
+      rawSubsistema &&
+      infoProto?.descripcionItem &&
+      !textoContenidoEn(rawSubsistema, infoProto.descripcionItem) &&
+      !textoContenidoEn(infoProto.descripcionItem, rawSubsistema)
+    ) {
+      filasPartida.push({
+        key: 'subsistema-extra',
+        badge: 'Subsistema',
+        texto: rawSubsistema
+      })
+    }
+
+    if (subItemDetalle) {
+      filasPartida.push({
+        key: 'subitem',
+        badge: subItemCodigo ? `Sub-ítem ${subItemCodigo}` : 'Sub-ítem',
+        texto: subItemDetalle
+      })
+    }
+  }
+
+  // Construir bloques de expediente/comentarios eliminando duplicados exactos o contenidos
+  const bloquesComentarios = []
+  const textosYaMostrados = []
+
+  if (subItemDetalle) {
+    textosYaMostrados.push(subItemDetalle)
+  }
+
+  const yaFueMostrado = (txt) => textosYaMostrados.some(prev => textoContenidoEn(txt, prev))
+  const registrarBloque = (key, label, rawText, boxClass) => {
+    if (!esTextoSignificativo(rawText)) return
+    const clean = String(rawText).trim()
+    if (yaFueMostrado(clean)) return
+    bloquesComentarios.push({ key, label, text: clean, boxClass })
+    textosYaMostrados.push(clean)
+  }
+
+  // 1. Acuerdo de Subsanación (prioridad operativa arriba)
+  if (esTextoSignificativo(obs.acuerdo_subsanacion)) {
+    const ac = String(obs.acuerdo_subsanacion).trim()
+    bloquesComentarios.push({
+      key: 'acuerdo',
+      label: 'Acuerdo de Subsanación:',
+      text: ac,
+      boxClass: 'box-acuerdo'
+    })
+  }
+
+  // 2. Detalle específico de la observación vs Comentario Inicial (sin duplicar con glosa del sub-ítem ni entre sí)
+  const det = esTextoSignificativo(obs.detalle) ? String(obs.detalle).trim() : ''
+  const ini = esTextoSignificativo(obs.comentario_inicial) ? String(obs.comentario_inicial).trim() : ''
+
+  if (det && ini && normalizarParaComparar(det) === normalizarParaComparar(ini)) {
+    registrarBloque('inicial', 'Observación Inicial (Expediente):', ini, 'box-inicial')
+  } else {
+    if (det) {
+      registrarBloque('detalle', 'Observación Específica:', det, 'box-detalle')
+    }
+    if (ini) {
+      registrarBloque('inicial', 'Comentario Inicial (Expediente):', ini, 'box-inicial')
+    }
+  }
+
+  // 3. Seguimiento Final y PRONATEL (unifica los >4,100 registros donde ambos textos son idénticos o uno incluye al otro)
+  const cf = esTextoSignificativo(obs.comentario_final) ? String(obs.comentario_final).trim() : ''
+  const cp = esTextoSignificativo(obs.comentario_pronatel) ? String(obs.comentario_pronatel).trim() : ''
+  const cc = esTextoSignificativo(obs.comentario_complementario) ? String(obs.comentario_complementario).trim() : ''
+
+  // Verificar primero si Comentario Complementario aporta algo distinto a Inicial, Final y PRONATEL
+  if (
+    cc &&
+    !textoContenidoEn(cc, ini) &&
+    !textoContenidoEn(cc, cf) &&
+    !textoContenidoEn(cc, cp)
+  ) {
+    registrarBloque('complementario', 'Comentario Complementario:', cc, 'box-complementario')
+  }
+
+  if (cf && cp) {
+    if (normalizarParaComparar(cf) === normalizarParaComparar(cp)) {
+      registrarBloque('final_pronatel', 'Seguimiento Final / PRONATEL:', cf, 'box-final')
+    } else if (textoContenidoEn(cf, cp)) {
+      // Comentario PRONATEL ya contiene el historial de Comentario Final + actualización nueva
+      registrarBloque('final_pronatel', 'Seguimiento Final / PRONATEL:', cp, 'box-pronatel')
+    } else if (textoContenidoEn(cp, cf)) {
+      registrarBloque('final_pronatel', 'Seguimiento Final / PRONATEL:', cf, 'box-final')
+    } else {
+      registrarBloque('final', 'Comentario Final:', cf, 'box-final')
+      registrarBloque('pronatel', 'Comentario PRONATEL:', cp, 'box-pronatel')
+    }
+  } else if (cf) {
+    registrarBloque('final', 'Comentario Final:', cf, 'box-final')
+  } else if (cp) {
+    registrarBloque('pronatel', 'Comentario PRONATEL:', cp, 'box-pronatel')
+  }
+
+  return {
+    hito,
+    protocolo,
+    infoProto,
+    filasPartida,
+    bloquesComentarios
+  }
+}

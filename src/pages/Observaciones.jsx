@@ -43,7 +43,7 @@ import { getCachedSitiosAsignados, ASIGNACIONES_BASE } from '../services/sitiosS
 import MetricCard, { MetricGrid } from '../components/shared/MetricCard'
 import ErpTable from '../components/shared/ErpTable'
 import ModalConfirmacionEstado, { esEstadoProtegido, esEstadoRequiereConfirmacion } from '../components/shared/ModalConfirmacionEstado'
-import { resolverInfoProtocolo, esMismoTextoProtocolo } from '../utils/protocolosCatalogo'
+import { resolverInfoProtocolo, construirFichaTecnicaEstructurada } from '../utils/protocolosCatalogo'
 import { estadoCovepaBadge, hasMeaningfulText, getPeruDateStr, getPeruISOString, formatPrimerNombrePrimerApellido } from '../utils/helpers'
 
 // Fallback canónico con los 8 técnicos oficiales con cuadrilla designada
@@ -883,65 +883,35 @@ function ModalDetalleObservacion({ obs, sitiosMap = {}, gilatOptions = [], onClo
             )}
           </div>
 
-          {/* 2. INFORMACIÓN COMPLETA DE LA BASE DE DATOS */}
+          {/* 2. FICHA TÉCNICA REORGANIZADA Y DEDUPLICADA */}
           {(() => {
-            const infoProtocolo = resolverInfoProtocolo(obsLocal)
-            const subsistemaVisible = obsLocal.subsistema || infoProtocolo?.descripcionItem || '—'
-            const itemVisible = obsLocal.item || infoProtocolo?.itemCodigo || '—'
-            const subItemVisible = infoProtocolo?.subItemCodigo || obsLocal.sub_item || '—'
-            const mostrarDetalleBd = hasMeaningfulText(obsLocal.detalle) &&
-              !esMismoTextoProtocolo(obsLocal.detalle, infoProtocolo?.detalleSubItem)
+            const ficha = construirFichaTecnicaEstructurada(obsLocal)
+            const ubicacionTexto = localidad ? `${obsLocal.id_sitio} · ${localidad}` : (obsLocal.id_sitio || '—')
+            const asignacionTexto = [zona, cuadrilla || 'Sin Cuadrilla'].filter(Boolean).join(' · ')
 
             return (
               <>
                 <div className="obs-modal-section-title">
-                  <Info size={14} /> Ficha Técnica Completa de la Observación
+                  <Info size={14} /> Ficha Técnica de la Observación
                 </div>
 
-                <div className="obs-modal-meta-grid">
+                {/* Bloque 1: Franja compacta de ubicación, asignación y estados externos */}
+                <div className="ficha-meta-strip">
                   <div className="obs-meta-card">
                     <span className="obs-meta-label">Código Obs</span>
-                    <span className="obs-meta-value" style={{ fontFamily: 'var(--font-mono)', fontWeight: 'var(--fw-bold)', color: '#003060' }}>
+                    <span className="obs-meta-value" style={{ fontWeight: 'var(--fw-bold)', color: '#003060', fontVariantNumeric: 'tabular-nums' }}>
                       {obsLocal.id_obs}
                     </span>
                   </div>
                   <div className="obs-meta-card">
-                    <span className="obs-meta-label">Hito</span>
-                    <span className="obs-meta-value">{obsLocal.hito || infoProtocolo?.hito || '—'}</span>
-                  </div>
-                  <div className="obs-meta-card">
-                    <span className="obs-meta-label">Sitio</span>
-                    <span className="obs-meta-value" style={{ fontFamily: 'var(--font-mono)' }}>
-                      {obsLocal.id_sitio}
+                    <span className="obs-meta-label">Sitio · Localidad</span>
+                    <span className="obs-meta-value" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                      {ubicacionTexto}
                     </span>
                   </div>
                   <div className="obs-meta-card">
-                    <span className="obs-meta-label">Localidad</span>
-                    <span className="obs-meta-value">{localidad || '—'}</span>
-                  </div>
-                  <div className="obs-meta-card">
-                    <span className="obs-meta-label">Zona</span>
-                    <span className="obs-meta-value">{zona || '—'}</span>
-                  </div>
-                  <div className="obs-meta-card">
-                    <span className="obs-meta-label">Cuadrilla</span>
-                    <span className="obs-meta-value">{cuadrilla || 'Sin Cuadrilla'}</span>
-                  </div>
-                  <div className="obs-meta-card">
-                    <span className="obs-meta-label">Protocolo</span>
-                    <span className="obs-meta-value">{obsLocal.protocolo || infoProtocolo?.protocolo || '—'}</span>
-                  </div>
-                  <div className="obs-meta-card" title={subsistemaVisible !== '—' ? subsistemaVisible : undefined}>
-                    <span className="obs-meta-label">Subsistema</span>
-                    <span className="obs-meta-value">{subsistemaVisible}</span>
-                  </div>
-                  <div className="obs-meta-card" title={infoProtocolo?.descripcionItem || undefined}>
-                    <span className="obs-meta-label">Ítem</span>
-                    <span className="obs-meta-value">{itemVisible}</span>
-                  </div>
-                  <div className="obs-meta-card" title={infoProtocolo?.detalleSubItem || undefined}>
-                    <span className="obs-meta-label">Sub-ítem</span>
-                    <span className="obs-meta-value">{subItemVisible}</span>
+                    <span className="obs-meta-label">Zona · Cuadrilla</span>
+                    <span className="obs-meta-value">{asignacionTexto || '—'}</span>
                   </div>
                   <div className="obs-meta-card">
                     <span className="obs-meta-label">Estado GILAT</span>
@@ -957,79 +927,37 @@ function ModalDetalleObservacion({ obs, sitiosMap = {}, gilatOptions = [], onClo
                   </div>
                 </div>
 
-                {/* Cajas de Protocolo (Ítem / Sub-ítem), Detalle y Acuerdos */}
-                <div className="prog-obs-blocks-wrap">
-                  {infoProtocolo?.descripcionItem && (
-                    <div
-                      className="obs-content-box"
-                      style={{ background: '#f0f9ff', borderLeft: '3px solid #003060', borderColor: '#bae6fd' }}
-                    >
-                      <span className="box-label" style={{ color: '#003060' }}>
-                        Descripción del Ítem (Ítem {infoProtocolo.itemCodigo}):
-                      </span>
-                      <div className="box-body-text">{infoProtocolo.descripcionItem}</div>
+                {/* Bloque 2: Tarjeta Unificada de Clasificación de Protocolo (Hito, Protocolo, Ítem y Sub-ítem) */}
+                <div className="ficha-protocolo-card">
+                  <div className="ficha-protocolo-header">
+                    <div className="ficha-protocolo-header-tags">
+                      <span className="ficha-hito-pill">{ficha.hito}</span>
+                      <span className="ficha-proto-name">Protocolo: {ficha.protocolo}</span>
+                    </div>
+                  </div>
+                  {ficha.filasPartida.length > 0 && (
+                    <div className="ficha-protocolo-rows">
+                      {ficha.filasPartida.map(fila => (
+                        <div key={fila.key} className="ficha-protocolo-row">
+                          <span className="ficha-proto-code-pill">{fila.badge}</span>
+                          <span className="ficha-proto-text">{fila.texto}</span>
+                        </div>
+                      ))}
                     </div>
                   )}
+                </div>
 
-                  {infoProtocolo?.detalleSubItem && (
-                    <div
-                      className="obs-content-box box-detalle"
-                    >
-                      <span className="box-label">
-                        Detalle del Sub-ítem (Sub-ítem {infoProtocolo.subItemCodigo}):
-                      </span>
-                      <div className="box-body-text">{infoProtocolo.detalleSubItem}</div>
-                    </div>
-                  )}
-
-                  {/* Detalle específico de la observación en BD (cuando es adicional/distinto al sub-ítem del protocolo) */}
-                  {mostrarDetalleBd && (
-                    <div className="obs-content-box box-detalle">
-                      <span className="box-label">Detalle de la Observación:</span>
-                      <div className="box-body-text">{obsLocal.detalle}</div>
-                    </div>
-                  )}
-
-            {/* Acuerdo de Subsanación */}
-            {hasMeaningfulText(obsLocal.acuerdo_subsanacion) && (
-              <div className="obs-content-box box-acuerdo">
-                <span className="box-label">Acuerdo de Subsanación:</span>
-                <div className="box-body-text">{obsLocal.acuerdo_subsanacion}</div>
-              </div>
-            )}
-
-            {/* Comentario Inicial */}
-            {hasMeaningfulText(obsLocal.comentario_inicial) && (
-              <div className="obs-content-box box-inicial">
-                <span className="box-label">Comentario Inicial (Expediente):</span>
-                <div className="box-body-text">{obsLocal.comentario_inicial}</div>
-              </div>
-            )}
-
-            {/* Comentario Complementario */}
-            {hasMeaningfulText(obsLocal.comentario_complementario) && obsLocal.comentario_complementario !== '0' && (
-              <div className="obs-content-box box-complementario">
-                <span className="box-label">Comentario Complementario:</span>
-                <div className="box-body-text">{obsLocal.comentario_complementario}</div>
-              </div>
-            )}
-
-            {/* Comentario Final */}
-            {hasMeaningfulText(obsLocal.comentario_final) && (
-              <div className="obs-content-box box-final">
-                <span className="box-label">Comentario Final:</span>
-                <div className="box-body-text">{obsLocal.comentario_final}</div>
-              </div>
-            )}
-
-            {/* Comentario PRONATEL */}
-            {hasMeaningfulText(obsLocal.comentario_pronatel) && (
-              <div className="obs-content-box box-pronatel">
-                <span className="box-label">Comentario PRONATEL:</span>
-                <div className="box-body-text">{obsLocal.comentario_pronatel}</div>
-              </div>
-            )}
-          </div>
+                {/* Bloque 3: Acuerdo de Subsanación y Comentarios del Expediente (sin duplicados) */}
+                {ficha.bloquesComentarios.length > 0 && (
+                  <div className="prog-obs-blocks-wrap">
+                    {ficha.bloquesComentarios.map(bloque => (
+                      <div key={bloque.key} className={`obs-content-box ${bloque.boxClass}`}>
+                        <span className="box-label">{bloque.label}</span>
+                        <div className="box-body-text" style={{ whiteSpace: 'pre-line' }}>{bloque.text}</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </>
             )
           })()}

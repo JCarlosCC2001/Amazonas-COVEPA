@@ -23,7 +23,7 @@ import ModalConfirmacionEstado, { esEstadoProtegido, esEstadoRequiereConfirmacio
 import ModalDesignarTecnico from '../shared/ModalDesignarTecnico'
 import { hasMeaningfulText, getPeruDateStr, getPeruISOString, getInitials, getCargoClass, formatPrimerNombrePrimerApellido } from '../../utils/helpers'
 import { resolveCuadrillaDeSitio, normalizarEstadoObservacion, resolverNombreTecnico } from '../../shared/reportesCore.js'
-import { resolverInfoProtocolo, esMismoTextoProtocolo } from '../../utils/protocolosCatalogo.js'
+import { resolverInfoProtocolo, construirFichaTecnicaEstructurada } from '../../utils/protocolosCatalogo.js'
 import { supabase } from '../../lib/supabase'
 // SUBCOMPONENTE: Modal Detalle de Programación y Observaciones
 // Ventana emergente centrada con edición, eliminación, gestión de observaciones
@@ -1047,17 +1047,13 @@ export default function ModalDetallesProgramacion({
               const isLockedForNonAdmin = !isAdmin && isProtectedCurrent
               const showRevisorYFecha = currentEstado !== 'Pendiente' && currentEstado !== 'Solicitando Revisión' && currentEstado !== 'En Revisión' && currentEstado !== 'En Revision' && currentEstado !== 'Documentación' && currentEstado !== 'Documentacion' && currentEstado !== 'Crítico' && currentEstado !== 'Critico'
               const infoProtocolo = resolverInfoProtocolo(obs)
+              const ficha = construirFichaTecnicaEstructurada(obs)
               const subsistemaVisible = obs.subsistema || infoProtocolo?.descripcionItem || ''
               const itemVisible = obs.item || infoProtocolo?.itemCodigo || ''
               const subItemVisible = infoProtocolo?.subItemCodigo || obs.sub_item || ''
-              const mostrarDetalleBd = hasMeaningfulText(obs.detalle) &&
-                !esMismoTextoProtocolo(obs.detalle, infoProtocolo?.detalleSubItem)
               const tieneContenidoFicha = Boolean(
-                infoProtocolo?.descripcionItem ||
-                infoProtocolo?.detalleSubItem ||
-                hasMeaningfulText(obs.detalle) ||
-                hasMeaningfulText(obs.comentario_inicial) ||
-                hasMeaningfulText(obs.acuerdo_subsanacion)
+                ficha.filasPartida.length > 0 ||
+                ficha.bloquesComentarios.length > 0
               )
 
               return (
@@ -1242,50 +1238,34 @@ export default function ModalDetallesProgramacion({
                       </div>
                     )}
 
-                    {/* Bloque desplegable de Protocolo (Ítem / Sub-ítem), Detalle, Comentario Inicial y Acuerdo */}
+                    {/* Bloque desplegable de Clasificación de Protocolo y Comentarios Deduplicados */}
                     {expandedFichaIds[obs.id_obs] && (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '0.65rem' }}>
-                        {infoProtocolo?.descripcionItem && (
-                          <div
-                            className="obs-content-box"
-                            style={{ margin: 0, background: '#f0f9ff', borderLeft: '3px solid #003060', borderColor: '#bae6fd' }}
-                          >
-                            <span className="box-label" style={{ color: '#003060' }}>
-                              Descripción del Ítem (Ítem {infoProtocolo.itemCodigo}):
-                            </span>
-                            <div className="box-body-text">{infoProtocolo.descripcionItem}</div>
+                        <div className="ficha-protocolo-card" style={{ marginBottom: 0 }}>
+                          <div className="ficha-protocolo-header">
+                            <div className="ficha-protocolo-header-tags">
+                              <span className="ficha-hito-pill">{ficha.hito}</span>
+                              <span className="ficha-proto-name">Protocolo: {ficha.protocolo}</span>
+                            </div>
                           </div>
-                        )}
+                          {ficha.filasPartida.length > 0 && (
+                            <div className="ficha-protocolo-rows">
+                              {ficha.filasPartida.map(fila => (
+                                <div key={fila.key} className="ficha-protocolo-row">
+                                  <span className="ficha-proto-code-pill">{fila.badge}</span>
+                                  <span className="ficha-proto-text">{fila.texto}</span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
 
-                        {infoProtocolo?.detalleSubItem && (
-                          <div className="obs-content-box box-detalle" style={{ margin: 0 }}>
-                            <span className="box-label">
-                              Detalle del Sub-ítem (Sub-ítem {infoProtocolo.subItemCodigo}):
-                            </span>
-                            <div className="box-body-text">{infoProtocolo.detalleSubItem}</div>
+                        {ficha.bloquesComentarios.map(bloque => (
+                          <div key={bloque.key} className={`obs-content-box ${bloque.boxClass}`} style={{ margin: 0 }}>
+                            <span className="box-label">{bloque.label}</span>
+                            <div className="box-body-text" style={{ whiteSpace: 'pre-line' }}>{bloque.text}</div>
                           </div>
-                        )}
-
-                        {mostrarDetalleBd && (
-                          <div className="obs-content-box box-detalle" style={{ margin: 0 }}>
-                            <span className="box-label">Detalle de la Observación:</span>
-                            <div className="box-body-text">{obs.detalle}</div>
-                          </div>
-                        )}
-
-                        {hasMeaningfulText(obs.comentario_inicial) && (
-                          <div className="obs-content-box box-inicial" style={{ margin: 0 }}>
-                            <span className="box-label">Comentario Inicial:</span>
-                            <div className="box-body-text">{obs.comentario_inicial}</div>
-                          </div>
-                        )}
-
-                        {hasMeaningfulText(obs.acuerdo_subsanacion) && (
-                          <div className="obs-content-box box-acuerdo" style={{ margin: 0 }}>
-                            <span className="box-label">Acuerdo de Subsanación:</span>
-                            <div className="box-body-text">{obs.acuerdo_subsanacion}</div>
-                          </div>
-                        )}
+                        ))}
                       </div>
                     )}
 

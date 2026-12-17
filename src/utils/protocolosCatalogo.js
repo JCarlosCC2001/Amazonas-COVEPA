@@ -264,6 +264,10 @@ export function resolverDatosGeograficosSitio(idSitio, sitiosMap = {}) {
 export function construirFichaTecnicaEstructurada(obs, sitioInfo = {}) {
   if (!obs || typeof obs !== 'object') {
     return {
+      hito: '—',
+      protocolo: '—',
+      subsistema: '',
+      camposIdentidad: [],
       tarjetasCampos: [],
       itemRow: { asignado: '—', adicionalJson: '' },
       subItemRow: { asignado: '—', adicionalJson: '' },
@@ -289,29 +293,28 @@ export function construirFichaTecnicaEstructurada(obs, sitioInfo = {}) {
   // Subsistema SOLO aparece si tiene información en la tabla observaciones
   const subsistema = esTextoSignificativo(obs.subsistema) ? String(obs.subsistema).trim() : ''
 
-  const tarjetasCampos = []
+  const camposIdentidad = []
   if (codigoAsignado) {
-    tarjetasCampos.push({ key: 'codigo_asignado', label: 'Código Asignado', value: codigoAsignado, isCode: true })
+    camposIdentidad.push({ key: 'codigo_asignado', label: 'Código Asignado', value: codigoAsignado, isCode: true })
   }
   if (localidad) {
-    tarjetasCampos.push({ key: 'localidad', label: 'Localidad', value: localidad })
+    camposIdentidad.push({ key: 'localidad', label: 'Localidad', value: localidad })
   }
   if (distrito) {
-    tarjetasCampos.push({ key: 'distrito', label: 'Distrito', value: distrito })
+    camposIdentidad.push({ key: 'distrito', label: 'Distrito', value: distrito })
   }
   if (provincia) {
-    tarjetasCampos.push({ key: 'provincia', label: 'Provincia', value: provincia })
+    camposIdentidad.push({ key: 'provincia', label: 'Provincia', value: provincia })
   }
   if (codigoObservacion) {
-    tarjetasCampos.push({ key: 'codigo_obs', label: 'Código de Observación', value: codigoObservacion, isCode: true, highlight: true })
+    camposIdentidad.push({ key: 'codigo_obs', label: 'Código de Observación', value: codigoObservacion, isCode: true, highlight: true })
   }
 
-  // Siempre visibles: Hito y Protocolo juntos en una sola tarjeta
-  tarjetasCampos.push({ key: 'hito_protocolo', label: 'Hito · Protocolo', value: `${hito} · ${protocolo}`, wide: true })
-
-  if (subsistema) {
-    tarjetasCampos.push({ key: 'subsistema', label: 'Subsistema', value: subsistema, wide: true })
-  }
+  const tarjetasCampos = [
+    ...camposIdentidad,
+    { key: 'hito_protocolo', label: 'Hito · Protocolo', value: `${hito} · ${protocolo}`, wide: true },
+    ...(subsistema ? [{ key: 'subsistema', label: 'Subsistema', value: subsistema, wide: true }] : [])
+  ]
 
   // Ítem y Sub-ítem SIEMPRE aparecen: muestran el valor asignado en BD y, si existe info adicional en el JSON, la muestran seguido
   const rawItemAsignado = esTextoSignificativo(obs.item) ? String(obs.item).trim() : ''
@@ -342,21 +345,26 @@ export function construirFichaTecnicaEstructurada(obs, sitioInfo = {}) {
     textosMostrados.push(subItemRow.adicionalJson)
   }
 
+  const limpiarComentarioTexto = (rawVal) => String(rawVal)
+    .replace(/\r\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+
   const yaMostrado = (txt) => textosMostrados.some(prev => textoContenidoEn(txt, prev))
   const pushComentarioUnico = (key, label, rawVal, boxClass) => {
     if (!esTextoSignificativo(rawVal)) return
-    const clean = String(rawVal).trim()
+    const clean = limpiarComentarioTexto(rawVal)
     if (yaMostrado(clean)) return
     bloquesComentarios.push({ key, label, text: clean, boxClass })
     textosMostrados.push(clean)
   }
 
-  const det = esTextoSignificativo(obs.detalle) ? String(obs.detalle).trim() : ''
-  const ini = esTextoSignificativo(obs.comentario_inicial) ? String(obs.comentario_inicial).trim() : ''
-  const cc = esTextoSignificativo(obs.comentario_complementario) ? String(obs.comentario_complementario).trim() : ''
-  const cf = esTextoSignificativo(obs.comentario_final) ? String(obs.comentario_final).trim() : ''
-  const ac = esTextoSignificativo(obs.acuerdo_subsanacion) ? String(obs.acuerdo_subsanacion).trim() : ''
-  const cp = esTextoSignificativo(obs.comentario_pronatel) ? String(obs.comentario_pronatel).trim() : ''
+  const det = esTextoSignificativo(obs.detalle) ? limpiarComentarioTexto(obs.detalle) : ''
+  const ini = esTextoSignificativo(obs.comentario_inicial) ? limpiarComentarioTexto(obs.comentario_inicial) : ''
+  const cc = esTextoSignificativo(obs.comentario_complementario) ? limpiarComentarioTexto(obs.comentario_complementario) : ''
+  const cf = esTextoSignificativo(obs.comentario_final) ? limpiarComentarioTexto(obs.comentario_final) : ''
+  const ac = esTextoSignificativo(obs.acuerdo_subsanacion) ? limpiarComentarioTexto(obs.acuerdo_subsanacion) : ''
+  const cp = esTextoSignificativo(obs.comentario_pronatel) ? limpiarComentarioTexto(obs.comentario_pronatel) : ''
 
   // 1. Detalle (si tiene info en observaciones y no repite exactamente el texto ya mostrado en Sub-ítem o Comentario Inicial)
   if (det && (!ini || normalizarParaComparar(det) !== normalizarParaComparar(ini))) {
@@ -411,10 +419,157 @@ export function construirFichaTecnicaEstructurada(obs, sitioInfo = {}) {
   return {
     hito,
     protocolo,
+    subsistema,
     infoProto,
+    camposIdentidad,
     tarjetasCampos,
     itemRow,
     subItemRow,
     bloquesComentarios
   }
+}
+
+function normalizarSubItemParaAgrupacion(rawSub) {
+  if (!esTextoSignificativo(rawSub)) return ''
+  const clean = String(rawSub).trim().toUpperCase()
+  if (clean === 'OTROS.00' || clean === 'OTROS') return 'OTROS'
+
+  // Estandarizar trailing zero truncado (ej: "3.1" <-> "3.10", "10.7" <-> "10.07" -> pero "3.01" queda como "3.01")
+  const m2 = clean.match(/^([A-Z0-9]+)\.(\d)$/)
+  if (m2) {
+    // Ver si en catálogo existe .X0 o .0X; si no, canonicalizar como X.Y0 / X.0Y según patrón
+    // Para Obra Civil Hito 1: 3.1 es 3.10, 10.1 es 10.10, 10.7 es 10.07
+    if (m2[2] === '1') return `${m2[1]}.10`
+    return `${m2[1]}.0${m2[2]}`
+  }
+  const m3 = clean.match(/^([A-Z0-9]+)\.(\d{2})\.0*(\d+)$/)
+  if (m3) {
+    return `${m3[1]}.${m3[2]}.${m3[3]}`
+  }
+  return clean
+}
+
+function obtenerVariantesSubItem(rawSub) {
+  if (!esTextoSignificativo(rawSub)) return []
+  const raw = String(rawSub).trim()
+  const upper = raw.toUpperCase()
+  const set = new Set([raw, upper, raw.toLowerCase()])
+
+  if (upper === 'OTROS' || upper === 'OTROS.00') {
+    set.add('OTROS')
+    set.add('Otros')
+    set.add('otros')
+    set.add('OTROS.00')
+  }
+
+  const m2OneDig = upper.match(/^([A-Z0-9]+)\.(\d)$/)
+  if (m2OneDig) {
+    set.add(`${m2OneDig[1]}.${m2OneDig[2]}0`)
+    if (m2OneDig[2] !== '1') {
+      set.add(`${m2OneDig[1]}.0${m2OneDig[2]}`)
+    }
+  }
+
+  const m2TwoDig = upper.match(/^([A-Z0-9]+)\.(\d)0$/)
+  if (m2TwoDig) {
+    set.add(`${m2TwoDig[1]}.${m2TwoDig[2]}`)
+  }
+
+  const m2ZeroLead = upper.match(/^([A-Z0-9]+)\.0(\d)$/)
+  if (m2ZeroLead && m2ZeroLead[2] !== '1') {
+    set.add(`${m2ZeroLead[1]}.${m2ZeroLead[2]}`)
+  }
+
+  const m3 = upper.match(/^([A-Z0-9]+)\.(\d{2})\.0*(\d+)$/)
+  if (m3) {
+    set.add(`${m3[1]}.${m3[2]}.${m3[3]}`)
+    if (m3[3].length === 1) {
+      set.add(`${m3[1]}.${m3[2]}.0${m3[3]}`)
+    }
+  }
+
+  return Array.from(set)
+}
+
+function obtenerVariantesProtocolo(rawProto) {
+  if (!esTextoSignificativo(rawProto)) return []
+  const raw = String(rawProto).trim()
+  const norm = normalizarClaveSinTildes(raw)
+  const grupos = {
+    'OBRA CIVIL': ['OBRA CIVIL', 'Obra Civil', 'OBRAS CIVILES'],
+    'OBRAS CIVILES': ['OBRA CIVIL', 'Obra Civil', 'OBRAS CIVILES'],
+    'SEGURIDAD FISICA': ['Seguridad Fisica', 'SEGURIDAD FÍSICA', 'seguridad Fisica', 'Seguridad Física', 'SEGURIDAD FISICA'],
+    'ENERGIA': ['Energia', 'ENERGIA', 'Energía', 'ENERGÍA'],
+    'CLIMATIZACION': ['Climatización', 'Climatizacion', 'CLIMATIZACIÓN', 'CLIMATIZACION'],
+    'CAMARAS Y SENSORES': ['CAMARAS Y SENSORES', 'Cámaras y Sensores', 'Camaras y Sensores'],
+    'CABLEADO ESTRUCTURADO': ['Cableado Estructurado', 'CABLEADO ESTRUCTURADO'],
+    'ENLACE MICROONDAS': ['Enlace Microondas', 'ENLACE MICROONDAS']
+  }
+  const set = new Set([raw, ...(grupos[norm] || [raw.toUpperCase()])])
+  return Array.from(set)
+}
+
+/**
+ * Construye la clave normalizada (Hito + Protocolo + Ítem + Sub-ítem) para buscar observaciones
+ * equivalentes en todo el proyecto.
+ */
+export function obtenerClaveAgrupacionProtocolo(obs) {
+  if (!obs || typeof obs !== 'object') return null
+  const hito = esTextoSignificativo(obs.hito) ? String(obs.hito).trim() : ''
+  const protocolo = esTextoSignificativo(obs.protocolo) ? String(obs.protocolo).trim() : ''
+  const item = esTextoSignificativo(obs.item) ? limpiarCodigoItem(obs.item) : ''
+  const subItemRaw = esTextoSignificativo(obs.sub_item) ? String(obs.sub_item).trim() : ''
+
+  if (!hito || !protocolo || (!item && !subItemRaw)) return null
+
+  const protoNorm = normalizarClaveSinTildes(protocolo) === 'OBRAS CIVILES' ? 'OBRA CIVIL' : normalizarClaveSinTildes(protocolo)
+  const subItemNorm = normalizarSubItemParaAgrupacion(subItemRaw)
+  const variantesProtocolo = obtenerVariantesProtocolo(protocolo)
+  const variantesSubItem = obtenerVariantesSubItem(subItemRaw)
+
+  const itemDisplay = item || (subItemRaw.includes('.') ? subItemRaw.split('.')[0].toUpperCase() : '')
+
+  return {
+    hito,
+    hitoNorm: normalizarClaveSinTildes(hito),
+    protocolo,
+    protoNorm,
+    variantesProtocolo,
+    item,
+    itemDisplay,
+    subItemRaw,
+    subItemNorm,
+    variantesSubItem
+  }
+}
+
+/**
+ * Valida en memoria que una observación candidata pertenezca exactamente
+ * al mismo Hito, Protocolo, Ítem y Sub-ítem que la clave base.
+ */
+export function perteneceMismaPartida(clave, candidato) {
+  if (!clave || !candidato) return false
+  const hNorm = normalizarClaveSinTildes(candidato.hito)
+  if (hNorm !== clave.hitoNorm) return false
+
+  let pNorm = normalizarClaveSinTildes(candidato.protocolo)
+  if (pNorm === 'OBRAS CIVILES') pNorm = 'OBRA CIVIL'
+  if (pNorm !== clave.protoNorm) return false
+
+  const subNorm = normalizarSubItemParaAgrupacion(candidato.sub_item)
+  if (clave.subItemNorm) {
+    if (subNorm !== clave.subItemNorm) return false
+  } else if (subNorm) {
+    return false
+  }
+
+  const itemNorm = esTextoSignificativo(candidato.item) ? limpiarCodigoItem(candidato.item) : ''
+  if (clave.item && itemNorm) {
+    // Si ambos tienen item definido, deben coincidir (salvo error menor de prefijo como 3.1 vs 3 cuando sub_item ya coincidió)
+    const basePref = clave.item.split('.')[0]
+    const candPref = itemNorm.split('.')[0]
+    if (clave.item !== itemNorm && basePref !== candPref) return false
+  }
+
+  return true
 }

@@ -8,8 +8,10 @@ import {
 import HistorialEstadosTimeline from '../shared/HistorialEstadosTimeline'
 import UltimoCambioBadge from '../shared/UltimoCambioBadge'
 import TimeMaskInput, { diffTimeHHMM } from '../shared/TimeMaskInput'
+import FichaTecnicaObservacion from '../shared/FichaTecnicaObservacion'
+import ModalDetalleObservacion from '../shared/ModalDetalleObservacion'
 import { getObservacionesSitioDetalle } from '../../services/programacionService'
-import { updateObservacionCovepa, sincronizarEstadoConControlFotos, esRevisorGilat } from '../../services/observacionesService'
+import { updateObservacionCovepa, sincronizarEstadoConControlFotos, fetchObservacionDetalleCompleto, esRevisorGilat } from '../../services/observacionesService'
 import {
   sincronizarAuditoriaObservacion,
   sincronizarComentarioObservacion,
@@ -23,7 +25,7 @@ import ModalConfirmacionEstado, { esEstadoProtegido, esEstadoRequiereConfirmacio
 import ModalDesignarTecnico from '../shared/ModalDesignarTecnico'
 import { hasMeaningfulText, getPeruDateStr, getPeruISOString, getInitials, getCargoClass, formatPrimerNombrePrimerApellido } from '../../utils/helpers'
 import { resolveCuadrillaDeSitio, normalizarEstadoObservacion, resolverNombreTecnico } from '../../shared/reportesCore.js'
-import { resolverInfoProtocolo, construirFichaTecnicaEstructurada, resolverDatosGeograficosSitio } from '../../utils/protocolosCatalogo.js'
+import { resolverInfoProtocolo, resolverDatosGeograficosSitio } from '../../utils/protocolosCatalogo.js'
 import { supabase } from '../../lib/supabase'
 // SUBCOMPONENTE: Modal Detalle de Programación y Observaciones
 // Ventana emergente centrada con edición, eliminación, gestión de observaciones
@@ -65,6 +67,7 @@ export default function ModalDetallesProgramacion({
   const [historialRefreshKeys, setHistorialRefreshKeys] = useState({})
   const [confirmModalData, setConfirmModalData] = useState(null)
   const [designarModalData, setDesignarModalData] = useState(null)
+  const [relacionadaModalObs, setRelacionadaModalObs] = useState(null)
 
   // Ref con los comentarios y justificaciones modificados (dirty) para autoguardarlos al cerrar
   const dirtyCommentsRef = useRef(new Set())
@@ -487,16 +490,28 @@ export default function ModalDetallesProgramacion({
     onClose()
   }, [onClose, onObservationUpdated, currentSitioId])
 
+  const handleSelectRelacionadaProg = useCallback(async (relItem) => {
+    if (!relItem?.id_obs) return
+    try {
+      const fullObs = await fetchObservacionDetalleCompleto(relItem.id_obs, relItem.id_sitio)
+      if (fullObs) {
+        setRelacionadaModalObs(fullObs)
+      }
+    } catch (err) {
+      console.error('Error abriendo observación relacionada:', err)
+    }
+  }, [])
+
   // Listener para cerrar con tecla ESC guardando automáticamente
   useEffect(() => {
     const handleKeyDown = e => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !relacionadaModalObs) {
         handleCloseWithAutoSave()
       }
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [handleCloseWithAutoSave])
+  }, [handleCloseWithAutoSave, relacionadaModalObs])
 
   // Guardado automático al cerrar pestaña o recargar página (beforeunload) y al desmontar
   useEffect(() => {
@@ -1049,10 +1064,6 @@ export default function ModalDetallesProgramacion({
               const showRevisorYFecha = currentEstado !== 'Pendiente' && currentEstado !== 'Solicitando Revisión' && currentEstado !== 'En Revisión' && currentEstado !== 'En Revision' && currentEstado !== 'Documentación' && currentEstado !== 'Documentacion' && currentEstado !== 'Crítico' && currentEstado !== 'Critico'
               const infoProtocolo = resolverInfoProtocolo(obs)
               const obsSitioGeo = resolverDatosGeograficosSitio(obs.id_sitio || currentSitioId, sitiosMap)
-              const ficha = construirFichaTecnicaEstructurada(
-                { ...obs, id_sitio: obs.id_sitio || currentSitioId },
-                { ...siteInfo, ...obsSitioGeo }
-              )
               const subsistemaVisible = obs.subsistema || infoProtocolo?.descripcionItem || ''
               const itemVisible = obs.item || infoProtocolo?.itemCodigo || ''
               const subItemVisible = infoProtocolo?.subItemCodigo || obs.sub_item || ''
@@ -1240,64 +1251,17 @@ export default function ModalDetallesProgramacion({
                       </div>
                     )}
 
-                    {/* Bloque desplegable con los 16 campos de Ficha Técnica y Comentarios Deduplicados */}
+                    {/* Bloque desplegable con los 16 campos de Ficha Técnica, Comentarios Deduplicados y Relacionadas */}
                     {expandedFichaIds[obs.id_obs] && (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '0.65rem' }}>
-                        <div className="ficha-meta-strip" style={{ marginBottom: 0 }}>
-                          {ficha.tarjetasCampos.map(campo => (
-                            <div
-                              key={campo.key}
-                              className={`obs-meta-card${campo.wide ? ' obs-meta-card-wide' : ''}`}
-                            >
-                              <span className="obs-meta-label">{campo.label}</span>
-                              <span
-                                className="obs-meta-value"
-                                style={{
-                                  ...(campo.isCode ? { fontVariantNumeric: 'tabular-nums' } : {}),
-                                  ...(campo.highlight ? { fontWeight: 'var(--fw-bold)', color: '#003060' } : {})
-                                }}
-                              >
-                                {campo.value}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-
-                        <div className="ficha-protocolo-card" style={{ marginBottom: 0 }}>
-                          <div className="ficha-protocolo-rows">
-                            <div className="ficha-protocolo-row">
-                              <span className="ficha-proto-code-pill">Ítem</span>
-                              <span
-                                className="ficha-proto-text"
-                                style={ficha.itemRow.asignado === '—' ? { color: 'var(--text-muted)' } : undefined}
-                              >
-                                <strong style={{ color: ficha.itemRow.asignado === '—' ? 'var(--text-muted)' : '#003060', fontVariantNumeric: 'tabular-nums' }}>
-                                  {ficha.itemRow.asignado}
-                                </strong>
-                                {ficha.itemRow.adicionalJson ? ` — ${ficha.itemRow.adicionalJson}` : <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}> — Sin información en el catálogo de protocolos</span>}
-                              </span>
-                            </div>
-                            <div className="ficha-protocolo-row">
-                              <span className="ficha-proto-code-pill">Sub-ítem</span>
-                              <span
-                                className="ficha-proto-text"
-                                style={ficha.subItemRow.asignado === '—' ? { color: 'var(--text-muted)' } : undefined}
-                              >
-                                <strong style={{ color: ficha.subItemRow.asignado === '—' ? 'var(--text-muted)' : '#003060', fontVariantNumeric: 'tabular-nums' }}>
-                                  {ficha.subItemRow.asignado}
-                                </strong>
-                                {ficha.subItemRow.adicionalJson ? ` — ${ficha.subItemRow.adicionalJson}` : <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}> — Sin información en el catálogo de protocolos</span>}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-
-                        {ficha.bloquesComentarios.map(bloque => (
-                          <div key={bloque.key} className={`obs-content-box ${bloque.boxClass}`} style={{ margin: 0 }}>
-                            <span className="box-label">{bloque.label}</span>
-                            <div className="box-body-text" style={{ whiteSpace: 'pre-line' }}>{bloque.text}</div>
-                          </div>
-                        ))}
+                      <div style={{ marginBottom: '0.65rem' }}>
+                        <FichaTecnicaObservacion
+                          obs={{ ...obs, id_sitio: obs.id_sitio || currentSitioId }}
+                          sitioInfo={{ ...siteInfo, ...obsSitioGeo }}
+                          sitiosMap={sitiosMap}
+                          onSelectRelacionada={handleSelectRelacionadaProg}
+                          showSectionTitle={false}
+                          compact
+                        />
                       </div>
                     )}
 
@@ -1514,6 +1478,20 @@ export default function ModalDetallesProgramacion({
           }}
           onClose={() => setDesignarModalData(null)}
         />
+
+        {/* Modal de Detalle de Observación Relacionada */}
+        {relacionadaModalObs && (
+          <ModalDetalleObservacion
+            obs={relacionadaModalObs}
+            sitiosMap={sitiosMap}
+            gilatOptions={gilatOptions}
+            onClose={() => setRelacionadaModalObs(null)}
+            onSaved={(updatedObs) => {
+              setObservaciones(prev => prev.map(o => (o.id_obs === updatedObs.id_obs ? { ...o, ...updatedObs } : o)))
+              if (onObservationUpdated) onObservationUpdated()
+            }}
+          />
+        )}
       </div>
     </div>
   )

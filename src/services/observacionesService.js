@@ -697,3 +697,72 @@ export async function pasarTodasSolicitudesAEnRevision(usuarioInfo = {}) {
     programaciones: progResults
   }
 }
+
+/**
+ * Obtiene las observaciones que pertenecen exactamente al mismo Hito + Protocolo + Ítem + Sub-ítem
+ * de la observación indicada (en todos los sitios), excluyendo la propia observación.
+ */
+export async function fetchObservacionesRelacionadas(obs) {
+  const { obtenerClaveAgrupacionProtocolo, perteneceMismaPartida } = await import('../utils/protocolosCatalogo')
+  const clave = obtenerClaveAgrupacionProtocolo(obs)
+  if (!clave) return { clave: null, data: [] }
+
+  let query = supabase
+    .from('observaciones')
+    .select('id_obs, id_sitio, hito, protocolo, item, sub_item, estado_covepa, fecha_subsanacion')
+    .ilike('hito', clave.hito)
+    .in('protocolo', clave.variantesProtocolo)
+
+  if (clave.variantesSubItem.length > 0) {
+    query = query.in('sub_item', clave.variantesSubItem)
+  } else if (clave.item) {
+    query = query.eq('item', clave.item)
+  } else {
+    return { clave, data: [] }
+  }
+
+  const { data, error } = await query
+    .order('id_obs', { ascending: true })
+    .limit(1000)
+
+  if (error) throw new Error(error.message)
+
+  const relacionadas = (data || [])
+    .filter(o =>
+      !(o.id_obs === obs.id_obs && o.id_sitio === obs.id_sitio) &&
+      perteneceMismaPartida(clave, o)
+    )
+    .sort((a, b) => {
+      const aMismo = a.id_sitio === obs.id_sitio
+      const bMismo = b.id_sitio === obs.id_sitio
+      if (aMismo !== bMismo) return aMismo ? -1 : 1
+      return String(a.id_obs || '').localeCompare(String(b.id_obs || ''), undefined, { numeric: true })
+    })
+
+  return { clave, data: relacionadas }
+}
+
+/**
+ * Obtiene la fila completa de una observación específica para abrir su modal de detalles
+ * al hacer clic desde Observaciones Relacionadas.
+ */
+export async function fetchObservacionDetalleCompleto(idObs, idSitio = null) {
+  if (!idObs) throw new Error('Se requiere idObs para consultar la observación.')
+  const selectFull = 'id_obs,hito,id_sitio,protocolo,subsistema,detalle,item,sub_item,comentario_inicial,comentario_complementario,comentario_final,acuerdo_subsanacion,estado_gilat,estado_covepa,estado_pronatel,comentario_pronatel,comentario_covepa,fecha_subsanacion,revisor,justificacion_demora,fecha_registro_demora,tiempo_ejecucion_real,tiempo_ejecucion_demora,tecnico_ejecutor'
+  const selectBase = 'id_obs,hito,id_sitio,protocolo,subsistema,detalle,item,sub_item,comentario_inicial,comentario_complementario,comentario_final,acuerdo_subsanacion,estado_gilat,estado_covepa,estado_pronatel,comentario_pronatel,comentario_covepa,fecha_subsanacion,revisor,justificacion_demora'
+
+  let q = supabase.from('observaciones').select(selectFull).eq('id_obs', idObs)
+  if (idSitio) q = q.eq('id_sitio', idSitio)
+
+  let { data, error } = await q.maybeSingle()
+  if (error && (error.code === 'PGRST204' || error.message?.includes('tiempo_ejecucion') || error.message?.includes('tecnico_ejecutor'))) {
+    let qFallback = supabase.from('observaciones').select(selectBase).eq('id_obs', idObs)
+    if (idSitio) qFallback = qFallback.eq('id_sitio', idSitio)
+    const res = await qFallback.maybeSingle()
+    data = res.data
+    error = res.error
+  }
+
+  if (error) throw new Error(error.message)
+  return data
+}

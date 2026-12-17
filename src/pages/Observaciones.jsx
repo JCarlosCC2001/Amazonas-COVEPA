@@ -43,6 +43,7 @@ import { getCachedSitiosAsignados, ASIGNACIONES_BASE } from '../services/sitiosS
 import MetricCard, { MetricGrid } from '../components/shared/MetricCard'
 import ErpTable from '../components/shared/ErpTable'
 import ModalConfirmacionEstado, { esEstadoProtegido, esEstadoRequiereConfirmacion } from '../components/shared/ModalConfirmacionEstado'
+import { resolverInfoProtocolo, esMismoTextoProtocolo } from '../utils/protocolosCatalogo'
 import { estadoCovepaBadge, hasMeaningfulText, getPeruDateStr, getPeruISOString, formatPrimerNombrePrimerApellido } from '../utils/helpers'
 
 // Fallback canónico con los 8 técnicos oficiales con cuadrilla designada
@@ -883,78 +884,111 @@ function ModalDetalleObservacion({ obs, sitiosMap = {}, gilatOptions = [], onClo
           </div>
 
           {/* 2. INFORMACIÓN COMPLETA DE LA BASE DE DATOS */}
-          <div className="obs-modal-section-title">
-            <Info size={14} /> Ficha Técnica Completa de la Observación
-          </div>
+          {(() => {
+            const infoProtocolo = resolverInfoProtocolo(obsLocal)
+            const subsistemaVisible = obsLocal.subsistema || infoProtocolo?.descripcionItem || '—'
+            const itemVisible = obsLocal.item || infoProtocolo?.itemCodigo || '—'
+            const subItemVisible = infoProtocolo?.subItemCodigo || obsLocal.sub_item || '—'
+            const mostrarDetalleBd = hasMeaningfulText(obsLocal.detalle) &&
+              !esMismoTextoProtocolo(obsLocal.detalle, infoProtocolo?.detalleSubItem)
 
-          <div className="obs-modal-meta-grid">
-            <div className="obs-meta-card">
-              <span className="obs-meta-label">Código Obs</span>
-              <span className="obs-meta-value" style={{ fontFamily: 'var(--font-mono)', fontWeight: 'var(--fw-bold)', color: '#003060' }}>
-                {obsLocal.id_obs}
-              </span>
-            </div>
-            <div className="obs-meta-card">
-              <span className="obs-meta-label">Hito</span>
-              <span className="obs-meta-value">{obsLocal.hito || '—'}</span>
-            </div>
-            <div className="obs-meta-card">
-              <span className="obs-meta-label">Sitio</span>
-              <span className="obs-meta-value" style={{ fontFamily: 'var(--font-mono)' }}>
-                {obsLocal.id_sitio}
-              </span>
-            </div>
-            <div className="obs-meta-card">
-              <span className="obs-meta-label">Localidad</span>
-              <span className="obs-meta-value">{localidad || '—'}</span>
-            </div>
-            <div className="obs-meta-card">
-              <span className="obs-meta-label">Zona</span>
-              <span className="obs-meta-value">{zona || '—'}</span>
-            </div>
-            <div className="obs-meta-card">
-              <span className="obs-meta-label">Cuadrilla</span>
-              <span className="obs-meta-value">{cuadrilla || 'Sin Cuadrilla'}</span>
-            </div>
-            <div className="obs-meta-card">
-              <span className="obs-meta-label">Protocolo</span>
-              <span className="obs-meta-value">{obsLocal.protocolo || '—'}</span>
-            </div>
-            <div className="obs-meta-card">
-              <span className="obs-meta-label">Subsistema</span>
-              <span className="obs-meta-value">{obsLocal.subsistema || '—'}</span>
-            </div>
-            <div className="obs-meta-card">
-              <span className="obs-meta-label">Ítem</span>
-              <span className="obs-meta-value">{obsLocal.item || '—'}</span>
-            </div>
-            <div className="obs-meta-card">
-              <span className="obs-meta-label">Sub-ítem</span>
-              <span className="obs-meta-value">{obsLocal.sub_item || '—'}</span>
-            </div>
-            <div className="obs-meta-card">
-              <span className="obs-meta-label">Estado GILAT</span>
-              <span className="obs-meta-value" style={{ fontWeight: 'var(--fw-bold)', color: '#0369a1' }}>
-                {obsLocal.estado_gilat || '—'}
-              </span>
-            </div>
-            <div className="obs-meta-card">
-              <span className="obs-meta-label">Estado PRONATEL</span>
-              <span className="obs-meta-value" style={{ fontWeight: 'var(--fw-bold)', color: '#6b21a8' }}>
-                {obsLocal.estado_pronatel || '—'}
-              </span>
-            </div>
-          </div>
+            return (
+              <>
+                <div className="obs-modal-section-title">
+                  <Info size={14} /> Ficha Técnica Completa de la Observación
+                </div>
 
-          {/* Cajas de Detalle y Acuerdos */}
-          <div className="prog-obs-blocks-wrap">
-            {/* Detalle */}
-            {hasMeaningfulText(obsLocal.detalle) && (
-              <div className="obs-content-box box-detalle">
-                <span className="box-label">Detalle de la Observación:</span>
-                <div className="box-body-text">{obsLocal.detalle}</div>
-              </div>
-            )}
+                <div className="obs-modal-meta-grid">
+                  <div className="obs-meta-card">
+                    <span className="obs-meta-label">Código Obs</span>
+                    <span className="obs-meta-value" style={{ fontFamily: 'var(--font-mono)', fontWeight: 'var(--fw-bold)', color: '#003060' }}>
+                      {obsLocal.id_obs}
+                    </span>
+                  </div>
+                  <div className="obs-meta-card">
+                    <span className="obs-meta-label">Hito</span>
+                    <span className="obs-meta-value">{obsLocal.hito || infoProtocolo?.hito || '—'}</span>
+                  </div>
+                  <div className="obs-meta-card">
+                    <span className="obs-meta-label">Sitio</span>
+                    <span className="obs-meta-value" style={{ fontFamily: 'var(--font-mono)' }}>
+                      {obsLocal.id_sitio}
+                    </span>
+                  </div>
+                  <div className="obs-meta-card">
+                    <span className="obs-meta-label">Localidad</span>
+                    <span className="obs-meta-value">{localidad || '—'}</span>
+                  </div>
+                  <div className="obs-meta-card">
+                    <span className="obs-meta-label">Zona</span>
+                    <span className="obs-meta-value">{zona || '—'}</span>
+                  </div>
+                  <div className="obs-meta-card">
+                    <span className="obs-meta-label">Cuadrilla</span>
+                    <span className="obs-meta-value">{cuadrilla || 'Sin Cuadrilla'}</span>
+                  </div>
+                  <div className="obs-meta-card">
+                    <span className="obs-meta-label">Protocolo</span>
+                    <span className="obs-meta-value">{obsLocal.protocolo || infoProtocolo?.protocolo || '—'}</span>
+                  </div>
+                  <div className="obs-meta-card" title={subsistemaVisible !== '—' ? subsistemaVisible : undefined}>
+                    <span className="obs-meta-label">Subsistema</span>
+                    <span className="obs-meta-value">{subsistemaVisible}</span>
+                  </div>
+                  <div className="obs-meta-card" title={infoProtocolo?.descripcionItem || undefined}>
+                    <span className="obs-meta-label">Ítem</span>
+                    <span className="obs-meta-value">{itemVisible}</span>
+                  </div>
+                  <div className="obs-meta-card" title={infoProtocolo?.detalleSubItem || undefined}>
+                    <span className="obs-meta-label">Sub-ítem</span>
+                    <span className="obs-meta-value">{subItemVisible}</span>
+                  </div>
+                  <div className="obs-meta-card">
+                    <span className="obs-meta-label">Estado GILAT</span>
+                    <span className="obs-meta-value" style={{ fontWeight: 'var(--fw-bold)', color: '#0369a1' }}>
+                      {obsLocal.estado_gilat || '—'}
+                    </span>
+                  </div>
+                  <div className="obs-meta-card">
+                    <span className="obs-meta-label">Estado PRONATEL</span>
+                    <span className="obs-meta-value" style={{ fontWeight: 'var(--fw-bold)', color: '#6b21a8' }}>
+                      {obsLocal.estado_pronatel || '—'}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Cajas de Protocolo (Ítem / Sub-ítem), Detalle y Acuerdos */}
+                <div className="prog-obs-blocks-wrap">
+                  {infoProtocolo?.descripcionItem && (
+                    <div
+                      className="obs-content-box"
+                      style={{ background: '#f0f9ff', borderLeft: '3px solid #003060', borderColor: '#bae6fd' }}
+                    >
+                      <span className="box-label" style={{ color: '#003060' }}>
+                        Descripción del Ítem (Ítem {infoProtocolo.itemCodigo}):
+                      </span>
+                      <div className="box-body-text">{infoProtocolo.descripcionItem}</div>
+                    </div>
+                  )}
+
+                  {infoProtocolo?.detalleSubItem && (
+                    <div
+                      className="obs-content-box box-detalle"
+                    >
+                      <span className="box-label">
+                        Detalle del Sub-ítem (Sub-ítem {infoProtocolo.subItemCodigo}):
+                      </span>
+                      <div className="box-body-text">{infoProtocolo.detalleSubItem}</div>
+                    </div>
+                  )}
+
+                  {/* Detalle específico de la observación en BD (cuando es adicional/distinto al sub-ítem del protocolo) */}
+                  {mostrarDetalleBd && (
+                    <div className="obs-content-box box-detalle">
+                      <span className="box-label">Detalle de la Observación:</span>
+                      <div className="box-body-text">{obsLocal.detalle}</div>
+                    </div>
+                  )}
 
             {/* Acuerdo de Subsanación */}
             {hasMeaningfulText(obsLocal.acuerdo_subsanacion) && (
@@ -996,6 +1030,9 @@ function ModalDetalleObservacion({ obs, sitiosMap = {}, gilatOptions = [], onClo
               </div>
             )}
           </div>
+              </>
+            )
+          })()}
         </div>
 
         {/* Ventanita Emergente de Confirmación de Estados Protegidos */}

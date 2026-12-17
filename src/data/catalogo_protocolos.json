@@ -1,0 +1,191 @@
+{
+  "HITO 1": {
+    "OBRA CIVIL": {
+      "1": {
+        "descripcion": "DOCUMENTACIÓN DE OBRA",
+        "sub_items": {
+          "1.01": "Planos Asbuilt"
+        }
+      },
+      "2": {
+        "descripcion": "SANEAMIENTO FISICO DEL TERRENO",
+        "sub_items": {
+          "2.01": "Dimensiones del Nodo (AxB) Largo:……. x Ancho: .......coinciden con el plano Asbuilt",
+          "2.02": "Se garantiza servidumbre de paso al nodo: Paso de personas y equipamiento donde aplique.",
+          "2.03": "Limpieza general en exterior del nodo (No presenta rastros de desmonte ni residuos de sobrantes de la construcción del nodo )"
+        }
+      },
+      "3": {
+        "descripcion": "ESTRUCTURALES - CERCO PERIMETRICO (LADRILLOS, CEMENTO Y COLUMNAS DE CONCRETO ARMADO)",
+        "sub_items": {
+          "3.01": "Estructuras de concreto acorde a planos de estructuras (cimentaciones, columnas, vigas)",
+          "3.02": "Estructuras de concreto sin presencia de patologías tales como eflorescencia,Salitre, Hongos, descascaramiento, quiñes, grietas.",
+          "3.03": "Estructuras de Concreto, sin evidencia de fisuras",
+          "3.04": "Estructuras de Concreto sin evidencia de asentamiento y que evidencia rajaduras",
+          "3.05": "Altura de cerco según proyecto (Mínimo H= 3.00 m interior )",
+          "3.06": "Muros Y columnas aplomados. Muros en Escuadra acorde a planos",
+          "3.07": "Muros con acabado tipo semi caravista (Bruñado o solaqueado) o tarrajeado acorde a planos As-built (muro interior y exterior)",
+          "3.08": "Ladrillos en buen estado sin quiñes ni rajaduras (Detallar ubicación del elemento observado)",
+          "3.09": "Asentado de ladrillo con juntas entre 1cm y 1.5 cm vertical y horizontal (acorde al RNE E.070)",
+          "3.10": "Tarrajeo exterior de vigas, columnas, sobrecimientos (sin fisuras, quiñes o despostillamiento).",
+          "3.11": "Tarrajeo interior de vigas, columnas, sobrecimientos (sin fisuras, quiñes o despostillamiento).",
+          "3.12": "Ladrillos sin presencia de Salitre, Hongos, descascaramiento, grietas, hoyos.",
+          "3.13": "Pintado de muro de ladrillo, de acuerdo a proyecto",
+          "3.14": "Pintado de columnas, vigas y sobrecimiento, de acuerdo a proyecto",
+          "3.15": "Colocacion de tuberia de drenaje de acuerdo a planos",
+          "3.16": "Verificación de sellado de juntas de dilatación"
+        }
+      },
+      "4": {
+        "descripcion": "ESTRUCTURALES - CERCO PERIMETRICO -PANELES DE MALLA ACANALADA Y POSTES DE FIJACIÓN (Si corresponde)",
+        "sub_items": {
+          "4.01": "Todas las mallas o paneles y sus accesorios son de acero galvanizado e imprimado con pintura epóxica o superior.(Segun planos aprobados en la PTA)",
+          "4.02": "POSTES DE FIJACIÓN",
+          "4.03": "PANELES DE MALLA",
+          "4.02.1": "POSTES DE FIJACIÓN - El poste cuenta con “mecanismo de ranura de fijación” para asegurar el borde del panel. (Segun planos aprobados en la PTA)",
+          "4.02.2": "POSTES DE FIJACIÓN - Los postes sellados con una tapa de polímero estabilizado con UV.(Segun planos aprobados en la PTA)",
+          "4.02.3": "POSTES DE FIJACIÓN - Los postes se encuentran firmemente instalados y correctamente aplomados.(Segun planos aprobados en la PTA)",
+          "4.03.1": "PANELES DE MALLA - Diámetro de cable de fabricación de malla: mínimo de 3.5mm.(Segun planos aprobados en la PTA)",
+          "4.03.2": "PANELES DE MALLA - Los paneles están reforzados con bandas horizontales ranuradas de 4mm x 50mm en forma de “V” profunda (rigidez).(Segun planos aprobados en la PTA)",
+          "4.03.3": "PANELES DE MALLA - El poste del panel tiene un acabado plano de modo que no hay forma alguna de escalarlo.(Segun planos aprobados en la PTA)",
+          "4.03.4": "PANELES DE MALLA - Los paneles tienen un acabado plano entre postes y paneles, que no brinda ayudas para escalar. (Segun planos aprobados en la PTA)",
+          "4.03.5": "PANELES DE MALLA - Alineación de paneles en todo el perímetro."
+        }
+      },
+      "5": {
+        "descripcion": "CONCERTINA PERIMETRAL",
+        "sub_items": {
+          "5.01": "Espiral de Concertina diámetro 18\", galvanizado",
+          "5.02": "Alambre (Liso) galvanizado liso N° 12 con fijadores - 3 hilos, tensados y amarrado a la espira con alambre galvanizado.",
+          "5.03": "Espiral de concertina espaciado max. 20cm.",
+          "5.04": "Soportes de Concertina instalados y espaciados de 1.00m (Horizontales) fijado y con aplome.",
+          "5.05": "Instalacion de concertina en todo el perimetro, de acuerdo a planos"
+        }
+      },
+      "6": {
+        "descripcion": "PUERTA METÁLICA DE INGRESO A NODO",
+        "sub_items": {
+          "6.01": "Medidas a=……………...m x h=……………….m (Incluye Marco Metálico)",
+          "6.02": "Bisagras tipo y cantidad acorde a planos as built",
+          "6.03": "Base metálica para chapa y tirador",
+          "6.04": "Picaportes y bocina acordes a planos As-built",
+          "6.05": "Pintura color gris (de acuerdo al diseño), uniforme con anticorrosivo aplicado como primera capa (sin indicios de corrosión, desprendimiento, golpes o rayaduras)",
+          "6.06": "Sellado con masilla las juntas de fabricación de la puerta",
+          "6.07": "Separación entre losa de concreto en entrada y parte baja de puerta/portón. (De manera que la puerta no se arrastre o choque)",
+          "6.08": "Cerradura provisional (3 golpes)",
+          "6.09": "Candados instalados (2 unidades)"
+        }
+      },
+      "7": {
+        "descripcion": "PATIO INTERNO",
+        "sub_items": {
+          "7.01": "Terreno se encuentra Nivelado (De acuerdo a Asbuilt) sin indicios de Asentamiento.",
+          "7.02": "Enripiado (espesor uniforme, e = 10 cm, Piedra chancada como max.3/4\")",
+          "7.03": "Area Libre de Hierbas y Vegetación"
+        }
+      },
+      "8": {
+        "descripcion": "LOSAS DE CONCRETO",
+        "sub_items": {
+          "8.01": "Losa de concreto para Shelter (dimensiones, nivelación, acabado) según planos Asbuilt. No presenta quiñes, fisuras y asentamientos",
+          "8.02": "Losa de concreto de ingreso (dimensiones, nivelación, acabado) según planos Asbuilt, No presenta quiñes, fisuras y asentamientos",
+          "8.03": "Colocar Dados de concreto de las escalerillas.(dimensiones, nivelación, acabado) según planos Asbuilt, No presenta quiñes, fisuras y asentamientos"
+        }
+      },
+      "9": {
+        "descripcion": "Escalerillas rack para cables horizontales y/o verticales",
+        "sub_items": {
+          "9.01": "Escalerillas rack horizontales y/o verticales galvanizadas, niveladas, aplomadas, con pernería y accesorios completos según planos As-built del proyecto (Tuerca/contratuerca)",
+          "9.02": "Losa y/o dado de soporte de escalerillas rack con acabado semipulido, sin grietas y/o desprendimientos",
+          "9.03": "Soporte de escalerilla galvanizado, nivelada, aplomada, con perneria y accesorios completos según planos As - built del proyecto (Tuerca/contratuerca)"
+        }
+      },
+      "10": {
+        "descripcion": "TORRE DE TELECOMUNICACIÓN",
+        "sub_items": {
+          "10.01": "Altura y Tipo de Torre de acuerdo con planos As-built",
+          "10.02": "Dimensiones de pedestales (largo, ancho y desplante con respecto del terreno) acorde a planos As-built. Verificar bordes biselados",
+          "10.03": "Pedestales de torre con acabado tarrajeado, sin presencia grietas y/o desprendimientos y/o asentamiento u otras patologías",
+          "10.04": "Se verifica ejecución de relleno sobre la cimentación (Solo aplica si la supervisión es durante la ejecución de la obra): - No hay presencia de Material organico - Resistencia a ser retirado - Verificación de acuerdo a la especificación indicada en planos - Relleno compactado",
+          "10.05": "Estructuras metálicas que componen la torre están completas y de acuerdo con planos de estructuras de Torre.",
+          "10.06": "Verificacion de accesorio, perneria, tuerca/contratuerca, linea de vida, escalera peatonal y rack.",
+          "10.07": "Pintura de proteccion aplicada en torre.",
+          "10.08": "Losa y/o dado de soporte de escalerilla peatonal (según modelo de torre) con acabado semipulido, sin grietas y/o desprendimientos.",
+          "10.09": "Verificacion de plataforma de descanso en caso aplique (Según modelo de torre)",
+          "10.10": "Verificacion de la plancha en la base de la torre, aplicación de grouting",
+          "10.11": "Verificacion de instalacion de soportes de RF y MW de acuerdo a plano As built"
+        }
+      },
+      "11": {
+        "descripcion": "VARIOS",
+        "sub_items": {
+          "11.01": "Limpieza general en el interior nodo",
+          "11.02": "Limpieza general en exterior del Nodo. (No presenta rastros de desmonte ni residuos de sobrantes de la Construcción).",
+          "11.03": "Reclamos de terceros durante la inspección asociadas a la construcción",
+          "11.04": "Verificacion de EPS(espesor de pelicula seca)*",
+          "11.05": "Verificacion de Torque en perneria de torre",
+          "11.06": "Murete para medidor eléctrico instalado (dimensiones, nivelación, acabado) según proyecto. No presenta quiñes, fisuras, asentamientos y otras patologias",
+          "11.07": "Instalacion de Soporte para camara",
+          "11.04.1": "Sector Inferior",
+          "11.04.2": "Sector Intermedio",
+          "11.04.3": "Sector Superior",
+          "11.05.1": "Pernos Inferiores (5)",
+          "11.05.2": "Pernos Intermedios (5)",
+          "11.05.3": "Pernos Superiores (5)"
+        }
+      },
+      "12": {
+        "descripcion": "OTROS",
+        "sub_items": {
+          "12.01": "Nodo con acceso Peatonal, Se garantiza servidumbre de paso al nodo (paso de personas, fibra optica / energia)",
+          "12.02": "Nodo Construido en terreno con baja probabilidad de inundación, deslizamiento por desborde de quebradas, ríos, etc.",
+          "12.03": "Nodo emplazado en zona de bajo riesgo de derrumbe y/o asentamiento y/o falla geológica.",
+          "12.04": "Se garantiza servidumbre de paso al nodo (paso de personas, fibra optica / energia)",
+          "12.05": "Talud contiguo al nodo sin riesgo de deslizamiento y exposición de la infraestructura del nodo."
+        }
+      },
+      "A": {
+        "descripcion": "EQUIPOS PARA PRE-ENTREGA",
+        "sub_items": {
+          "A.01": "Escuadra de Albañil",
+          "A.02": "Regla/Lámina de Medición de Fisuras y Grietas",
+          "A.03": "Cordel",
+          "A.04": "Wincha 20 m",
+          "A.05": "Wincha 5 m",
+          "A.06": "Plomada",
+          "A.07": "Calibrador Vernier",
+          "A.08": "Nivel de Mano",
+          "A.09": "GPS",
+          "A.10": "EPPs",
+          "A.11": "Cámara Fotográfica",
+          "A.12": "Brújula",
+          "A.13": "Guantes",
+          "A.14": "Arnés Certificado con Freno",
+          "A.15": "Equipo de medición de espesor de pelicula seca",
+          "A.16": "Equipo para medición de Torque"
+        }
+      },
+      "B": {
+        "descripcion": "DOCUMENTACIÓN DE OBRA",
+        "sub_items": {
+          "B.01": "Planos As Built del proyecto",
+          "B.02": "Certificado e Informe Diseño de mezcla",
+          "B.03": "Cuaderno de obra",
+          "B.04": "Certificados de Rotura de Probetas de Concreto (Copias)",
+          "B.05": "Certificados de Rotura de Ladrillo (Copias)",
+          "B.06": "Certificado de verticalidad de torre",
+          "B.07": "Medición de EPS (Espesor de Película Seca) en pintura de torre de telecomunicaciones",
+          "B.08": "Prueba de torque para Torres",
+          "B.09": "Certificación de Galvanizado de Puertas, cerco de malla, Cobertura metálica, Soportes de Concertina",
+          "B.10": "Estudio de Mecánica se Suelos con Fines de Cimentación"
+        }
+      },
+      "C": {
+        "descripcion": "LAYOUT",
+        "sub_items": {
+          "C.01": "Distribución según proyecto"
+        }
+      }
+    }
+  }
+}

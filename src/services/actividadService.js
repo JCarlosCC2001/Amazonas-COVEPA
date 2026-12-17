@@ -3,6 +3,7 @@ import { ASIGNACIONES_BASE } from './sitiosService'
 import { getSitiosCatalogMap } from './dashboardService'
 import { deduplicarHistorialEventos } from './auditoriaSyncService'
 import { resolverNombreTecnico } from '../shared/reportesCore'
+import { resolverInfoProtocolo } from '../utils/protocolosCatalogo'
 
 /**
  * Formatea un timestamp ISO a hora legible en formato Perú (UTC-5)
@@ -114,7 +115,7 @@ export async function getTimelineActividadTecnico({
     if (resolvedSiteIds.length > 0) {
       obsQuery = supabase
         .from('observaciones')
-        .select('id_obs, id_sitio, estado_covepa, fecha_subsanacion, revisor, tecnico_ejecutor, detalle, subsistema, protocolo, comentario_covepa')
+        .select('id_obs, id_sitio, hito, estado_covepa, fecha_subsanacion, revisor, tecnico_ejecutor, detalle, subsistema, protocolo, item, sub_item, comentario_covepa')
         .in('id_sitio', resolvedSiteIds)
         .or(`fecha_subsanacion.gte.${startIso},estado_covepa.eq.Solicitando Revision,estado_covepa.eq.Solicitando Revisión`)
     }
@@ -129,7 +130,14 @@ export async function getTimelineActividadTecnico({
     const obsRows = (obsRes && obsRes.data) ? obsRes.data : []
 
     const obsMap = new Map()
-    obsRows.forEach(o => obsMap.set(o.id_obs, o))
+    obsRows.forEach(o => {
+      const infoProto = resolverInfoProtocolo(o)
+      obsMap.set(o.id_obs, {
+        ...o,
+        subsistema: o.subsistema || infoProto?.descripcionItem || '',
+        detalle: o.detalle || infoProto?.detalleSubItem || ''
+      })
+    })
 
     // 4. Reconstrucción integral de la trazabilidad (Ciclo de Vida) por observación
     const lifecycleMap = new Map()

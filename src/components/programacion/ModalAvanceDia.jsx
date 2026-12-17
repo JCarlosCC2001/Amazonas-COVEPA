@@ -9,6 +9,7 @@ import { getAvancePorFecha } from '../../services/dashboardService'
 import { ASIGNACIONES_BASE, sincronizarAsignacionesDesdeBD } from '../../services/sitiosService'
 import { DEFAULT_CUADRILLAS_CONFIG, fetchPersonal } from '../../services/personalService'
 import { resolveCuadrillaOficial, construirMatricesEjecutivas } from '../../shared/reportesCore'
+import { resolverInfoProtocolo, esMismoTextoProtocolo } from '../../utils/protocolosCatalogo'
 import CuadrillasMatrixTable from '../shared/CuadrillasMatrixTable'
 import { formatNombrePersona, formatPrimerNombrePrimerApellido, getPeruDateStr } from '../../utils/helpers'
 import { usePresentationMode } from '../../context/PresentationContext'
@@ -683,23 +684,61 @@ export default function ModalAvanceDia({ fecha, sitiosMap = {}, onClose }) {
                   </div>
                 </div>
 
-                {selectedRowDetail.detalle && (
-                  <div className="obs-content-box box-detalle" style={{ marginTop: '0.4rem' }}>
-                    <span className="box-label">Detalle de la Observación:</span>
-                    <div className="box-body-text">{selectedRowDetail.detalle}</div>
-                  </div>
-                )}
+                {(() => {
+                  const infoProtoDetail = resolverInfoProtocolo(selectedRowDetail)
+                  const subsistemaVisible = selectedRowDetail.subsistema || infoProtoDetail?.descripcionItem || ''
+                  const mostrarDetBd = Boolean(selectedRowDetail.detalle) &&
+                    !esMismoTextoProtocolo(selectedRowDetail.detalle, infoProtoDetail?.detalleSubItem)
 
-                {(selectedRowDetail.subsistema || selectedRowDetail.protocolo) && (
-                  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', fontSize: 'var(--text-xs)', color: '#64748b', marginTop: '0.2rem' }}>
-                    {selectedRowDetail.protocolo && (
-                      <span className="meta-pill">Protocolo: <strong>{selectedRowDetail.protocolo}</strong></span>
-                    )}
-                    {selectedRowDetail.subsistema && (
-                      <span className="meta-pill">Subsistema: <strong>{selectedRowDetail.subsistema}</strong></span>
-                    )}
-                  </div>
-                )}
+                  return (
+                    <>
+                      {infoProtoDetail?.descripcionItem && (
+                        <div
+                          className="obs-content-box"
+                          style={{ marginTop: '0.4rem', background: '#f0f9ff', borderLeft: '3px solid #003060', borderColor: '#bae6fd' }}
+                        >
+                          <span className="box-label" style={{ color: '#003060' }}>
+                            Descripción del Ítem (Ítem {infoProtoDetail.itemCodigo}):
+                          </span>
+                          <div className="box-body-text">{infoProtoDetail.descripcionItem}</div>
+                        </div>
+                      )}
+
+                      {infoProtoDetail?.detalleSubItem && (
+                        <div className="obs-content-box box-detalle" style={{ marginTop: '0.4rem' }}>
+                          <span className="box-label">
+                            Detalle del Sub-ítem (Sub-ítem {infoProtoDetail.subItemCodigo}):
+                          </span>
+                          <div className="box-body-text">{infoProtoDetail.detalleSubItem}</div>
+                        </div>
+                      )}
+
+                      {mostrarDetBd && (
+                        <div className="obs-content-box box-detalle" style={{ marginTop: '0.4rem' }}>
+                          <span className="box-label">Detalle de la Observación:</span>
+                          <div className="box-body-text">{selectedRowDetail.detalle}</div>
+                        </div>
+                      )}
+
+                      {(subsistemaVisible || selectedRowDetail.protocolo || infoProtoDetail?.subItemCodigo) && (
+                        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', fontSize: 'var(--text-xs)', color: '#64748b', marginTop: '0.2rem' }}>
+                          {selectedRowDetail.protocolo && (
+                            <span className="meta-pill">Protocolo: <strong>{selectedRowDetail.protocolo}</strong></span>
+                          )}
+                          {subsistemaVisible && (
+                            <span className="meta-pill">Subsistema: <strong>{subsistemaVisible}</strong></span>
+                          )}
+                          {infoProtoDetail?.itemCodigo && (
+                            <span className="meta-pill">
+                              Ítem: <strong>{infoProtoDetail.itemCodigo}</strong>
+                              {infoProtoDetail.subItemCodigo ? <> · Sub-ítem: <strong>{infoProtoDetail.subItemCodigo}</strong></> : null}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </>
+                  )
+                })()}
               </div>
             </div>
           </div>

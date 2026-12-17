@@ -13,10 +13,14 @@
  *         }
  *       }
  *     }
- *   }
+ *   },
+ *   "HITO 3": { ... }
  * }
  *
- * Soporta múltiples pestañas (Hito 1, Hito 2, Hito 3, etc.) y múltiples protocolos.
+ * Soporta múltiples pestañas (Hito 1, Hito 3, etc.), múltiples protocolos,
+ * unificación de variantes (ENLACE MICROONDA -> ENLACE MICROONDAS,
+ * sub-etapas de SEGURIDAD FISICA -> SEGURIDAD FISICA) y detección automática
+ * de esquemas decimales (2 dígitos ej. 3.01..3.10 vs 1 dígito ej. 3.1..3.12).
  */
 
 const ExcelJS = require('exceljs')
@@ -28,6 +32,19 @@ function limpiarTexto(val) {
   return String(val)
     .replace(/\u00A0/g, ' ')
     .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function limpiarTextoMultilinea(val) {
+  if (val === null || val === undefined) return ''
+  return String(val)
+    .replace(/\u00A0/g, ' ')
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n')
+    .split('\n')
+    .map(line => line.replace(/[ \t]+/g, ' ').trim())
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
     .trim()
 }
 
@@ -43,29 +60,85 @@ function normalizarNombreHito(sheetName, cellHitoVal) {
   return s || 'HITO 1'
 }
 
-function extraerCodigoSubItem(cell) {
-  if (!cell || cell.value === null || cell.value === undefined) return ''
-  const val = cell.value
-  if (typeof val === 'number') {
-    const fmt = String(cell.numFmt || '')
-    if (fmt.includes('0.00')) {
-      return val.toFixed(2)
-    }
-    return String(val)
+function normalizarProtocoloCatalogo(rawProtocolo) {
+  const sinTildes = limpiarTexto(rawProtocolo)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+
+  if (sinTildes === 'ENLACE MICROONDA' || sinTildes === 'ENLACE MICROONDAS') {
+    return { protoKey: 'ENLACE MICROONDAS', prefijoEtapa: '' }
   }
-  if (typeof val === 'object' && val.richText) {
-    return limpiarTexto(val.richText.map(t => t.text).join(''))
+  if (sinTildes === 'SEGURIDAD FISICA-INSTALACION') {
+    return { protoKey: 'SEGURIDAD FISICA', prefijoEtapa: 'Instalación' }
   }
-  return limpiarTexto(cell.text || val)
+  if (sinTildes === 'SEGURIDAD FISICA-FUNCIONAL EN SITIO') {
+    return { protoKey: 'SEGURIDAD FISICA', prefijoEtapa: 'Funcional en sitio' }
+  }
+  if (sinTildes === 'SEGURIDAD FISICA-INTEGRACION') {
+    return { protoKey: 'SEGURIDAD FISICA', prefijoEtapa: 'Integración' }
+  }
+  if (sinTildes === 'OBRAS CIVILES' || sinTildes === 'OBRA CIVIL') {
+    return { protoKey: 'OBRA CIVIL', prefijoEtapa: '' }
+  }
+  return { protoKey: sinTildes, prefijoEtapa: '' }
 }
 
-function extraerTextoCelda(cell) {
+function extraerTextoCelda(cell, multiline = false) {
   if (!cell || cell.value === null || cell.value === undefined) return ''
   const val = cell.value
+  let raw = ''
   if (typeof val === 'object' && val.richText) {
-    return limpiarTexto(val.richText.map(t => t.text).join(''))
+    raw = val.richText.map(t => t.text).join('')
+  } else {
+    raw = String(cell.text ?? val)
   }
-  return limpiarTexto(cell.text || val)
+  return multiline ? limpiarTextoMultilinea(raw) : limpiarTexto(raw)
+}
+
+function extraerSubItemRaw(cell) {
+  if (!cell || cell.value === null || cell.value === undefined) {
+    return { rawNum: null, rawStr: '', numFmt: '' }
+  }
+  const val = cell.value
+  if (typeof val === 'number') {
+    return {
+      rawNum: val,
+      rawStr: String(val),
+      numFmt: String(cell.numFmt || '')
+    }
+  }
+  if (typeof val === 'object' && val.richText) {
+    return {
+      rawNum: null,
+      rawStr: limpiarTexto(val.richText.map(t => t.text).join('')).toUpperCase(),
+      numFmt: ''
+    }
+  }
+  return {
+    rawNum: null,
+    rawStr: limpiarTexto(cell.text ?? val).toUpperCase(),
+    numFmt: String(cell.numFmt || '')
+  }
+}
+
+function tieneCentenaCero(subInfo) {
+  if (subInfo.rawNum !== null) {
+    const dec = Math.round((Math.abs(subInfo.rawNum) % 1) * 100)
+    return dec >= 1 && dec <= 9
+  }
+  return /\.\d?0[1-9]$/.test(subInfo.rawStr) || /\.0[1-9](?:\.|$)/.test(subInfo.rawStr)
+}
+
+function formatearSubItemConEsquema(subInfo, usaDosDigitos) {
+  if (subInfo.rawNum === null) return subInfo.rawStr
+  const n = subInfo.rawNum
+  if (usaDosDigitos) {
+    // Evitar convertir un entero sin decimales en X.00 salvo si el formato explícitamente tenía decimales y no es un entero puro sin relación
+    if (Number.isInteger(n)) return String(n)
+    return n.toFixed(2)
+  }
+  return String(n)
 }
 
 async function main() {
@@ -77,13 +150,13 @@ async function main() {
   const wb = new ExcelJS.Workbook()
   await wb.xlsx.readFile(excelPath)
 
-  const catalogo = {}
-  let totalPartidas = 0
+  // Paso 1: leer filas válidas y detectar qué grupos (hito + protocolo + item) usan formato de 2 dígitos (.01..09 -> .10, .20)
+  const registros = []
+  const gruposDosDigitos = new Set()
 
   for (const ws of wb.worksheets) {
     if (ws.rowCount < 2) continue
 
-    // Detectar índices de columnas en la fila 1
     const headerRow = ws.getRow(1)
     let colHito = 1
     let colProtocolo = 2
@@ -108,32 +181,67 @@ async function main() {
     for (let r = 2; r <= ws.rowCount; r++) {
       const row = ws.getRow(r)
       const hitoRaw = extraerTextoCelda(row.getCell(colHito))
-      const protocolo = extraerTextoCelda(row.getCell(colProtocolo)).toUpperCase()
-      const item = extraerTextoCelda(row.getCell(colItem)).toUpperCase()
-      const subItem = extraerCodigoSubItem(row.getCell(colSubItem)).toUpperCase()
-      const descripcion = extraerTextoCelda(row.getCell(colDescripcion))
-      const detalle = extraerTextoCelda(row.getCell(colDetalle))
+      const protocoloRaw = extraerTextoCelda(row.getCell(colProtocolo))
+      const itemRaw = extraerTextoCelda(row.getCell(colItem)).toUpperCase()
+      const subInfo = extraerSubItemRaw(row.getCell(colSubItem))
+      const descripcion = extraerTextoCelda(row.getCell(colDescripcion), true)
+      const detalle = extraerTextoCelda(row.getCell(colDetalle), true)
 
-      if (!protocolo || (!item && !subItem)) continue
+      if (!protocoloRaw || (!itemRaw && !subInfo.rawStr)) continue
+      if (!descripcion && !detalle) continue
 
       const hitoKey = normalizarNombreHito(ws.name, hitoRaw)
-      const itemKey = item || (subItem.includes('.') ? subItem.split('.')[0] : subItem)
+      const { protoKey, prefijoEtapa } = normalizarProtocoloCatalogo(protocoloRaw)
+      const itemBase = itemRaw || (subInfo.rawStr.includes('.') ? subInfo.rawStr.split('.')[0] : subInfo.rawStr)
+      if (!protoKey || !itemBase) continue
 
-      if (!catalogo[hitoKey]) catalogo[hitoKey] = {}
-      if (!catalogo[hitoKey][protocolo]) catalogo[hitoKey][protocolo] = {}
-      if (!catalogo[hitoKey][protocolo][itemKey]) {
-        catalogo[hitoKey][protocolo][itemKey] = {
-          descripcion: descripcion || '',
-          sub_items: {}
-        }
-      } else if (!catalogo[hitoKey][protocolo][itemKey].descripcion && descripcion) {
-        catalogo[hitoKey][protocolo][itemKey].descripcion = descripcion
+      if (tieneCentenaCero(subInfo)) {
+        gruposDosDigitos.add(`${hitoKey}::${protoKey}::${itemBase}`)
+        gruposDosDigitos.add(`${hitoKey}::${protoKey}`)
       }
 
-      if (subItem && detalle) {
-        catalogo[hitoKey][protocolo][itemKey].sub_items[subItem] = detalle
-        totalPartidas++
+      const descripcionFinal = prefijoEtapa && descripcion
+        ? `${prefijoEtapa} — ${descripcion}`
+        : descripcion
+
+      registros.push({
+        hitoKey,
+        protoKey,
+        itemKey: itemBase,
+        subInfo,
+        descripcion: descripcionFinal,
+        detalle
+      })
+    }
+  }
+
+  // Paso 2: construir JSON aplicando exactamente el esquema decimal correcto por grupo
+  const catalogo = {}
+  let totalPartidas = 0
+  const resumenPorHito = {}
+
+  for (const reg of registros) {
+    const usaDosDigitos =
+      gruposDosDigitos.has(`${reg.hitoKey}::${reg.protoKey}::${reg.itemKey}`) ||
+      gruposDosDigitos.has(`${reg.hitoKey}::${reg.protoKey}`)
+
+    const subItem = formatearSubItemConEsquema(reg.subInfo, usaDosDigitos).toUpperCase()
+
+    if (!catalogo[reg.hitoKey]) catalogo[reg.hitoKey] = {}
+    if (!catalogo[reg.hitoKey][reg.protoKey]) catalogo[reg.hitoKey][reg.protoKey] = {}
+    if (!catalogo[reg.hitoKey][reg.protoKey][reg.itemKey]) {
+      catalogo[reg.hitoKey][reg.protoKey][reg.itemKey] = {
+        descripcion: reg.descripcion || '',
+        sub_items: {}
       }
+    } else if (!catalogo[reg.hitoKey][reg.protoKey][reg.itemKey].descripcion && reg.descripcion) {
+      catalogo[reg.hitoKey][reg.protoKey][reg.itemKey].descripcion = reg.descripcion
+    }
+
+    if (subItem && reg.detalle) {
+      catalogo[reg.hitoKey][reg.protoKey][reg.itemKey].sub_items[subItem] = reg.detalle
+      totalPartidas++
+      resumenPorHito[reg.hitoKey] = (resumenPorHito[reg.hitoKey] || 0) + 1
     }
   }
 
@@ -144,7 +252,7 @@ async function main() {
 
   const outPath = path.join(outDir, 'catalogo_protocolos.json')
   fs.writeFileSync(outPath, JSON.stringify(catalogo, null, 2) + '\n', 'utf8')
-  console.log(`✅ Catálogo generado exitosamente en ${outPath} (${totalPartidas} sub-ítems registrados).`)
+  console.log(`✅ Catálogo generado exitosamente en ${outPath} (${totalPartidas} sub-ítems totales):`, resumenPorHito)
 }
 
 main().catch(err => {

@@ -5267,6 +5267,7 @@
   color: #1e293b;
   line-height: 1.45;
   word-break: break-word;
+  white-space: pre-line;
 }
 
 .ficha-proto-text.is-muted {

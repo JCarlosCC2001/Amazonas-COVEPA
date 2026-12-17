@@ -33,7 +33,12 @@ function resolverClaveProtocolo(hitoObj, rawProtocolo, rawIdObs = '') {
     'OBRAS CIVILES': 'OBRA CIVIL',
     'OBRA CIVIL': 'OBRA CIVIL',
     'SEGURIDAD FISICA': 'SEGURIDAD FISICA',
-    'CAMARAS Y SENSORES': 'CAMARAS Y SENSORES'
+    'SEGURIDAD FISICA-INSTALACION': 'SEGURIDAD FISICA',
+    'SEGURIDAD FISICA-FUNCIONAL EN SITIO': 'SEGURIDAD FISICA',
+    'SEGURIDAD FISICA-INTEGRACION': 'SEGURIDAD FISICA',
+    'CAMARAS Y SENSORES': 'CAMARAS Y SENSORES',
+    'ENLACE MICROONDA': 'ENLACE MICROONDAS',
+    'ENLACE MICROONDAS': 'ENLACE MICROONDAS'
   }
 
   let candidate = aliasProtocolos[pNorm] || pNorm
@@ -73,10 +78,14 @@ function buscarSubItemEnMapa(subItemsMap, rawSub) {
   const clean = String(rawSub).trim().toUpperCase()
   if (!clean || clean === '*' || clean === 'NULL') return null
 
-  // 1. Coincidencia exacta (ej: "3.01", "3.10", "4.02.1", "A.10")
+  // 1. Coincidencia exacta (ej: "3.01", "3.10", "4.02.1", "A.10", "4.1.1.14")
   if (subItemsMap[clean]) {
     return { codigo: clean, detalle: subItemsMap[clean] }
   }
+
+  // Determinar si este bloque usa formato de 2 dígitos decimales (ej: 3.01..3.09)
+  const keys = Object.keys(subItemsMap)
+  const usaCeroIzquierda = keys.some(k => /^[A-Z0-9]+\.0\d$/.test(k))
 
   // 2. Restauración de decimales truncados por Excel/BD (ej: "3.1" -> "3.10", "10.7" -> "10.07")
   const mTwoSeg = clean.match(/^([A-Z0-9]+)\.(\d)$/)
@@ -92,19 +101,56 @@ function buscarSubItemEnMapa(subItemsMap, rawSub) {
     }
   }
 
-  // 3. Normalización de 3 segmentos (ej: "11.04.01" -> "11.04.1" o "4.2.1" -> "4.02.1")
+  // 2b. Si BD trae cero a la izquierda ("2.02") pero el catálogo usa 1 dígito ("2.2") sin ".0X" ni ".20"
+  const mZeroLead = clean.match(/^([A-Z0-9]+)\.0(\d)$/)
+  if (mZeroLead && !usaCeroIzquierda) {
+    const [, pref, dig] = mZeroLead
+    const shortCand = `${pref}.${dig}`
+    if (subItemsMap[shortCand]) {
+      return { codigo: shortCand, detalle: subItemsMap[shortCand] }
+    }
+  }
+
+  // 3. Normalización de 3 o más segmentos (ej: "11.04.01" -> "11.04.1" o "4.2.1" -> "4.02.1")
   const parts = clean.split('.')
   if (parts.length === 3) {
     const [p1, p2, p3] = parts
     const p2Pad = /^\d$/.test(p2) ? `0${p2}` : p2
+    const p2NoPad = /^\d+$/.test(p2) ? String(parseInt(p2, 10)) : p2
     const p3Trim = /^\d+$/.test(p3) ? String(parseInt(p3, 10)) : p3
-    const cand3 = `${p1}.${p2Pad}.${p3Trim}`
-    if (subItemsMap[cand3]) {
-      return { codigo: cand3, detalle: subItemsMap[cand3] }
+    const p3Pad = /^\d$/.test(p3) ? `0${p3}` : p3
+    const cands = [
+      `${p1}.${p2Pad}.${p3Trim}`,
+      `${p1}.${p2NoPad}.${p3Trim}`,
+      `${p1}.${p2Pad}.${p3Pad}`
+    ]
+    for (const cand of cands) {
+      if (subItemsMap[cand]) {
+        return { codigo: cand, detalle: subItemsMap[cand] }
+      }
+    }
+  }
+
+  // 4. Incisos alfabéticos derivados de un sub-ítem (ej: "6.08.A" -> "6.08", "1.7 A" -> "1.7")
+  const mLetterSuffix = clean.match(/^(.+?)(?:\s+|\.)([A-Z])$/)
+  if (mLetterSuffix) {
+    const baseSub = mLetterSuffix[1].trim()
+    if (subItemsMap[baseSub]) {
+      return { codigo: baseSub, detalle: subItemsMap[baseSub] }
     }
   }
 
   return null
+}
+
+function obtenerPrefijosCandidatosItem(sp) {
+  if (!sp || !sp.includes('.')) return [sp].filter(Boolean)
+  const parts = sp.split('.')
+  const prefs = []
+  for (let len = parts.length - 1; len >= 1; len--) {
+    prefs.push(parts.slice(0, len).join('.'))
+  }
+  return prefs
 }
 
 /**
@@ -173,15 +219,19 @@ export function resolverInfoProtocolo(obs) {
   for (const sp of subParts) {
     let match = itemNode ? buscarSubItemEnMapa(itemNode.sub_items, sp) : null
 
-    // Respaldo: si el campo `item` en BD tenía un error de tipeo (ej. item="3", sub_item="10.03"),
-    // buscar en el item deducido por el prefijo del sub_item ("10")
-    if (!match && sp.includes('.')) {
-      const altItemKey = sp.split('.')[0]
-      if (protoObj[altItemKey]) {
-        match = buscarSubItemEnMapa(protoObj[altItemKey].sub_items, sp)
-        if (match && !itemNode) {
-          itemKey = altItemKey
-          itemNode = protoObj[altItemKey]
+    // Respaldo: buscar por prefijos progresivos del sub-ítem en protoObj
+    // (soporta tanto tippos item="3" con sub_item="10.03", como Seguridad Física item="4" con sub_item="4.3.1.3",
+    // Networking item="1" con sub_item="1.2.3", o Shelter item="1" con sub_item="3")
+    if (!match) {
+      const prefijos = obtenerPrefijosCandidatosItem(sp)
+      for (const altItemKey of prefijos) {
+        if (protoObj[altItemKey]) {
+          match = buscarSubItemEnMapa(protoObj[altItemKey].sub_items, sp)
+          if (match) {
+            itemKey = altItemKey
+            itemNode = protoObj[altItemKey]
+            break
+          }
         }
       }
     }
@@ -189,6 +239,10 @@ export function resolverInfoProtocolo(obs) {
     if (match) {
       codigosResueltos.push(match.codigo)
       detallesResueltos.push(match.detalle)
+    } else if (!itemNode && protoObj[sp]) {
+      // Ej. Seguridad Física con item="4", sub_item="4.3.1" (apunta directo al grupo 4.3.1 sin sub-nivel final)
+      itemKey = sp
+      itemNode = protoObj[sp]
     }
   }
 

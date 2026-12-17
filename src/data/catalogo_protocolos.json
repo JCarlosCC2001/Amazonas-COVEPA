@@ -106,7 +106,7 @@
           "10.01": "Altura y Tipo de Torre de acuerdo con planos As-built",
           "10.02": "Dimensiones de pedestales (largo, ancho y desplante con respecto del terreno) acorde a planos As-built. Verificar bordes biselados",
           "10.03": "Pedestales de torre con acabado tarrajeado, sin presencia grietas y/o desprendimientos y/o asentamiento u otras patologías",
-          "10.04": "Se verifica ejecución de relleno sobre la cimentación (Solo aplica si la supervisión es durante la ejecución de la obra): - No hay presencia de Material organico - Resistencia a ser retirado - Verificación de acuerdo a la especificación indicada en planos - Relleno compactado",
+          "10.04": "Se verifica ejecución de relleno sobre la cimentación (Solo aplica si la supervisión es durante la ejecución de la obra):\n- No hay presencia de Material organico\n- Resistencia a ser retirado\n- Verificación de acuerdo a la especificación indicada en planos\n- Relleno compactado",
           "10.05": "Estructuras metálicas que componen la torre están completas y de acuerdo con planos de estructuras de Torre.",
           "10.06": "Verificacion de accesorio, perneria, tuerca/contratuerca, linea de vida, escalera peatonal y rack.",
           "10.07": "Pintura de proteccion aplicada en torre.",
@@ -184,6 +184,565 @@
         "descripcion": "LAYOUT",
         "sub_items": {
           "C.01": "Distribución según proyecto"
+        }
+      }
+    },
+    "SHELTER": {
+      "1": {
+        "descripcion": "Ubicación",
+        "sub_items": {
+          "1": "Conforme a planos de diseño."
+        }
+      },
+      "2": {
+        "descripcion": "Tipo de Nodo de Acceso:",
+        "sub_items": {
+          "2": "Terminal, Distrital, Intermedio"
+        }
+      },
+      "3": {
+        "descripcion": "Dimensiones y estructura",
+        "sub_items": {
+          "3": "Dimensiones y estructura del shelter según planos de diseño"
+        }
+      },
+      "4": {
+        "descripcion": "Montaje y Fijación",
+        "sub_items": {
+          "4": "En conformidad con las instrucciones del fabricante\nVerificar que el gabinete este firmemente sujeto al piso."
+        }
+      },
+      "5": {
+        "descripcion": "Acceso al shelter",
+        "sub_items": {
+          "5": "El acceso deberá ser frontal mediante puerta abisagrada con chapa tipo cierre maneta abatible\nVerificar que la puerta del gabinete se abra y cierra correctamente."
+        }
+      },
+      "6": {
+        "descripcion": "Conexión a Tierra",
+        "sub_items": {
+          "6": "Verificar que la estructura del shelter esté conectado a tierra."
+        }
+      },
+      "7": {
+        "descripcion": "Barra de aterramiento interno",
+        "sub_items": {
+          "7": "El gabinete deberá contar con su propia barra de aterramiento que permita la conexión como mínimo de 6 conexiones de entrada de 5/16 y uno de salida de 3/8”."
+        }
+      },
+      "8": {
+        "descripcion": "Equipos de Climatización",
+        "sub_items": {
+          "8": "Verificar que el Shelter cuente con los equipos de climatización."
+        }
+      },
+      "9": {
+        "descripcion": "Inclinación de techo",
+        "sub_items": {
+          "9": "El techo deberá tener inclinación o inclinaciones para evitar la acumulación de agua en la parte superior."
+        }
+      },
+      "10": {
+        "descripcion": "Alero",
+        "sub_items": {
+          "10": "Alero fijo en el techo contra lluvias para protección de personal de mantenimiento que sobre salga al menos 50 cm"
+        }
+      },
+      "11": {
+        "descripcion": "Base inferior",
+        "sub_items": {
+          "11": "Deberá contar con una base inferior rígida"
+        }
+      },
+      "12": {
+        "descripcion": "Ingreso de cables y sellamiento",
+        "sub_items": {
+          "12": "Todos los accesos de cable deberán estar en la parte inferior y deberán permitir el adecuado ingreso de cables y su respectivo sellamiento. Deberá contar con alarma de puerta abierta de tipo fin de carrera."
+        }
+      },
+      "13": {
+        "descripcion": "Escalerilla interna",
+        "sub_items": {
+          "13": "Se requiere proveer de una bandeja tipo escalera de 200 mm de ancho, la cual deberá recorrer todo el perímetro del shelter para la distribución del cableado de energía."
+        }
+      },
+      "14": {
+        "descripcion": "Hermeticidad de shelter",
+        "sub_items": {
+          "14": "Correcto cierre de la puerta y chapa del shelter.\nSellado hermético del shelter."
+        }
+      }
+    }
+  },
+  "HITO 3": {
+    "CABLEADO ESTRUCTURADO": {
+      "1": {
+        "descripcion": "Instalación correcta del cableado estructurado",
+        "sub_items": {
+          "1": "Revisar de manera visual el ordenamiento de los cables de red que conecta los equipos:\n- El cableado no debe presentar estrangulamiento, torcedura o esfuerzo.\n- El cableado no debe presentar empalmes o signos de reutilización.\n- El cableado debe hacer uso de etiquetado (del lado de gabinete / rack).\n- Los conectores Piug RJ45 deben estar correctamente crimpados.",
+          "1.1": "Seguridad Física - Cámara Exterior - Arrestor",
+          "1.2": "Seguridad Física - Arrestor de la Cámara Exterior – Switch PoE",
+          "1.3": "Seguridad Física - Controlador de Acceso",
+          "1.4": "Seguridad Física - Controlador de Seguridad",
+          "1.5": "Seguridad Física - Switch PoE – Router",
+          "1.6": "Energía y Climatización - Rectificador",
+          "1.7": "Energía y Climatización - Aire Acondicionado"
+        }
+      },
+      "2": {
+        "descripcion": "Revisión de la categoría y tipo del cableado estructurado",
+        "sub_items": {
+          "2.1": "Seguridad Física - Cámara Exterior - Arrestor",
+          "2.2": "Seguridad Física - Arrestor de la Cámara Exterior– Switch PoE",
+          "2.3": "Seguridad Física - Controlador de Acceso",
+          "2.4": "Seguridad Física - Controlador de Seguridad",
+          "2.5": "Seguridad Física - Switch PoE – Router",
+          "2.6": "Energía y Climatización - Rectificador",
+          "2.7": "Energía y Climatización - Aire Acondicionado"
+        }
+      },
+      "3": {
+        "descripcion": "Cabre libre de halógeno",
+        "sub_items": {
+          "3.1": "Energía y Climatización - Rectificador",
+          "3.2": "Energía y Climatización - Aire Acondicionado"
+        }
+      },
+      "4": {
+        "descripcion": "Validación de conectividad de los equipos",
+        "sub_items": {
+          "4.1": "Seguridad Física - Cámara Exterior",
+          "4.2": "Seguridad Física - Controlador de Acceso",
+          "4.3": "Seguridad Física - Controlador de Seguridad",
+          "4.4": "Seguridad Física - Switch PoE",
+          "4.5": "Energía y Climatización - Rectificador",
+          "4.6": "Energía y Climatización - Aire Acondicionado"
+        }
+      }
+    },
+    "CLIMATIZACION": {
+      "3": {
+        "descripcion": "Actividades Preliminares a Pruebas",
+        "sub_items": {
+          "3.1": "Ubicación de equipo de climatizacion en puerta de Shelter",
+          "3.11": "Verificar configuración de alarma de temperatura.(Umbrales de Bases T 10°C - 26°C)",
+          "3.12": "Medicion de temperatuara en el interior de Shelter Cerrado",
+          "3.13": "Verificación de Alarma de temperatura (Si existe en ese momento Alta Temperatura)",
+          "3.2": "El equipo del sistema de Climatización debe estar correctamente fijado y sellado",
+          "3.3": "El área de funcionamiento del equipo presenta hermeticidad.(Shelter)",
+          "3.4": "Equipo del Sistema de Climatización no presenta oxido ni rayaduras",
+          "3.5": "Todos los cables y conectores de circuito han sido ajustados correctamente.",
+          "3.6": "Estado mecanico del equipo",
+          "3.7": "Puesta a tierra de equipo",
+          "3.8": "Cables de alimentacion de equipo correctamente Instalados",
+          "3.9": "Verificacion del tiempo de trabajo según ficha tecnica:365X7X24"
+        }
+      }
+    },
+    "ENERGIA": {
+      "1": {
+        "descripcion": "SUMINISTRO DE ENERGIA",
+        "sub_items": {
+          "1.01": "Nivel de Tension proporcionado por la Concesionaria cumple con lo exigido en el CNE (+/- 7.5% 220 voltios).",
+          "1.02": "Medidor electrico cuenta con murete proximo a nodo (Fachada).",
+          "1.03": "Acometida Aerea cuenta con Soporteria según CNE (Mastil, Proteccion contra ingreso de agua)."
+        }
+      },
+      "2": {
+        "descripcion": "RECTIFICADOR / CARGADOR Y BANCO DE BATERIAS",
+        "sub_items": {
+          "2.01": "Identificación de rectificador, baterías en el Nodo",
+          "2.02": "Equipo Rectificador / Cargador (verificacion de especificaciones según placa - serie y modelo).",
+          "2.03": "Equipo Banco de Baterias\n(verificacion de especificaciones según serie y Data Sheet).",
+          "2.04": "Visualizacion física y visual de Arquitectura modular N+1\n( Revisar si existe 02 Módulos Rectificadores )",
+          "2.05": "Conformidad de Medicion Tensión de Entrada: (VAC) (+/-15% 220VAC) o Lo indicado en Ficha de Fabricante",
+          "2.06": "Conformidad de Medicion de Corriente de Entrada (AC) en Display de Rectificador.(Variación +-15%)",
+          "2.07": "Conformidad de Medicion Tensión de Salida:\n(VDC) en un rango de (-43.5 A -57.6 VDC.),\nque se visualiza en el display del Rectificador.",
+          "2.08": "Conformidad de Medicion de Corriente de carga de Salida (DC) que se visualiza en Display de Rectificador.",
+          "2.09": "Conformidad de Medicion de Voltaje de baterías (como energia de respaldo).",
+          "2.10": "Conformidad de Medicion de corriente de consumo de cargas de baterías (como energia de respaldo).",
+          "2.11": "Conformidad de Cantidad de arreglos de Baterías de 48 VDC de Litio",
+          "2.12": "Conformidad de Tipo de batería: (Litio).",
+          "2.13": "Se realizaron pruebas de Autonomia al bco de Baterias\n(t = 1 horas - con carga actual de Operación del Nodo).",
+          "2.14": "Rotulados de equipamiento instalado.",
+          "2.15": "Operativiad de luminaria interna",
+          "2.16": "Operativiad de luminaria Externa",
+          "2.17": "Operativiad de Tomacorriente interno",
+          "2.18": "Instalacion de aire acondicionado en puerta de shelter",
+          "2.20": "Estado mecánico del shelter, sin golpes ni abolladuras",
+          "2.30": "Instalación y anclaje del shelter según planos y manuales: 8 puntos de anclaje (4 puntos de anclaje por lado)",
+          "2.40": "Estado de pintura",
+          "2.50": "Instalacion de frisa en Puerta de Shelter",
+          "2.60": "Instalacion de escalerillas internas",
+          "2.70": "Instalacion de rack e indicacion del UR parte frontal",
+          "2.80": "Hermeticidad del shelter (Inspección visual)",
+          "2.90": "Inclinacion de techo de shelter :10°"
+        }
+      },
+      "3": {
+        "descripcion": "TABLEROS ELECTRICOS",
+        "sub_items": {
+          "3.01": "Tablero electrico Monofasico, ubicado de acuerdo a planos.",
+          "3.02": "Tablero electrico fijado y soportado.",
+          "3.03": "Nivelacion y altura de tablero electrico (H=1.80m BS Máximo).",
+          "3.04": "Verificacion de ITMs de tablero electrico, según diagramas unifilares (IG-40A, SPD-60KA, Alumb.-16A, Tomac.-16A, Rectificador-32A, Reserva Equip. - 16A). (Nota las capacidades son referenciales se debe revisar el Diagrama Unifilar)",
+          "3.05": "Verificacion de IDs de tablero electrico, según diagramas unifilares (ID Luminaria-25A/30mA, Tomac.-25A/30mA).\n(Nota las capacidades son referenciales se debe revisar el Diagrama Unifilar)",
+          "3.06": "ITMS de la misma tecnologia.",
+          "3.07": "Alineamiento de ITMs e ID en mandil de Tablero electrico.",
+          "3.08": "Ordenamiento de ITMs y Reservas en Mandil de Tablero electrico.",
+          "3.09": "Aseguramiento de Peines de Conexión a ITMs.",
+          "3.10": "Verificar el calado de gabinete deben estar sellados.",
+          "3.11": "Verificacion de Identificacion de circuitos (cintillos tipo banderillas).",
+          "3.12": "Rotulados de Circuitos en mandil de Tablero electrico\n(según diagrama unifilar).",
+          "3.13": "Correcta instalacion de Terminales al ingreso de cada ITMs, ID, Borneras, Barras.",
+          "3.14": "Cada ITM y Bornera presenta un par de cables.",
+          "3.15": "Puesta a Tierra de Puerta, Mandil y carcasa a barra de tablero electrico.",
+          "3.16": "Cerraduras y empaques de puerta en buen estado.",
+          "3.17": "Tablero electrico cuenta con señalizacion de Riesgo electrico según CNE (Fondo Gris, letras blancas, dimensiones).",
+          "3.18": "Tablero electrico cuenta con placa de características y marca.",
+          "3.19": "El tablero electrico cuenta con diagrama pictorico y diagrama unifilar.",
+          "3.20": "Estado de Señaletica de Tablero electrico.",
+          "3.21": "Estado de Pintura uniforme y continua de Tablero electrico.",
+          "3.22": "Presencia de oxido en gabinete de tablero electrico.",
+          "3.23": "Limpieza interior y exterior de Tablero electrico.",
+          "3.24": "Se presentaron los protocolos de Resistencia de Aislamiento - Megado de cables.",
+          "3.25": "Se revisó el Servicio de cada circuito, según diagramas unifilares."
+        }
+      },
+      "4": {
+        "descripcion": "SPD",
+        "sub_items": {
+          "4.01": "SPD Tipo 1 Nota: Se debe presentar ficha técnica de SPD",
+          "4.02": "Corriente de descarga de por lo menos 40K",
+          "4.03": "Voltaje nominal de entrada: 240VAC",
+          "4.04": "Tiempo de respuesta : UL 8x20 micro-segundos",
+          "4.05": "Filtro atenuador de Ruido",
+          "4.06": "Modo de protecion:L-N, N-PE",
+          "4.07": "Rangos de Voltaje de Operación : +/- 15%(220VAC)",
+          "4.08": "Frecunecia de operación:60Hz",
+          "4.09": "Rango de Temperatura:-40 °C / 50 °C"
+        }
+      },
+      "5": {
+        "descripcion": "CIRCUITOS ELECTRICOS (Alumbrado, Tomacorrientes, Otros)",
+        "sub_items": {
+          "5.01": "La ductería esta empotrada y/o adosada según CNE (PVC, Conduit).",
+          "5.02": "Las Cajas de Pase a la Intemperie, son Hermeticas.",
+          "5.03": "Instalacion fija de Cajas de Pase.",
+          "5.04": "Accesorios de sujecion en extremos de tuberias (Conectores hermeticos, uniones conduit, prensa-estopas).",
+          "5.05": "Las tuberias y cajas presentan correcta instalación",
+          "5.06": "Los Pases en muros se encuentran sellados.",
+          "5.07": "Soporterias y anclajes de Cajas y Tuberias Adosadas.",
+          "5.08": "Alineamiento de tuberías Adosadas.",
+          "5.09": "Señalizacion e Identificacion de circuitos (inicio de la instalacion).",
+          "5.10": "Fijación de cajas adosadas de tomacorrientes e interruptores.",
+          "5.11": "Alineamiento y fijación de luminarias.",
+          "5.12": "Verificacion de encendido de Luminarias.",
+          "5.13": "Interruptores de Luminarias operan correctamente.",
+          "5.14": "Placas de Tomacorriente cuentan con espiga a tierra y su conexionado.",
+          "5.15": "Verificacion de tensión en los tomacorrientes.",
+          "5.16": "Las Placas de las salidas electricas a Intemperie, son a Prueba de Agua.",
+          "5.17": "Conductores electricos, cumplen con el codigo de colores según CNE. (Fases - Rojo, Negro y Tierra - Verde o Verde con franjas amarillas).",
+          "5.18": "Los cables en general estan canalizados (no expuestos).",
+          "5.19": "Diámetro y recubrimiento de cables (Alim - 16mm²), (Alumb. Tomac 4mm²), (Rectificador - 6mm²).\n(Nota los calibres son referenciales se debe revisar el Diagrama Unifilar)",
+          "5.20": "Correcto Peinado de Cables en Salidas electricas. (Cables que se instalan en la bornera de salida de Tablero)",
+          "5.21": "Empalmes electricos según CNE y tipo de Instalacion\n(Cinta vulcanizante y Cinta Aislante).(De presentarse)",
+          "5.22": "Equipo de Luz de Emergencia conectado directamente al circuito de alumbrado.",
+          "5.23": "Equipo de Luz de Emergencia operativo.",
+          "5.24": "Placas de Alumbrado y Tomacorrientes operativos.",
+          "5.25": "Equipos de Iluminacion de patio operativos.",
+          "5.26": "Se realizaron pruebas de Autonomia Luz de emergencia (t = 0.5 horas)."
+        }
+      },
+      "6": {
+        "descripcion": "SISTEMA DE PUESTA A TIERRA (SPAT) Y PROTECCION ELECTRICA",
+        "sub_items": {
+          "6.01": "Ubicación de Pozos a Tierra - De acuerdo a estudio de Resistividad y Planos",
+          "6.02": "Numero de Pozos a Tierra ( De acuerdo a estudio de Resistividad.).",
+          "6.03": "Seccion de varilla de Pozo a Tierra. (De acuerdo a estudio de Resistividad.).",
+          "6.04": "Componentes entre Pozos a Tierra (cables, aditivos, tierra de chacra) - De acuerdo a estudio de Resistividad.",
+          "6.05": "Tapas de Pozos a Tierra identificadas y Señalizados, según el CNE y en buen estado.",
+          "6.06": "Tapas de Pozos a Tierra no se encuentran cubiertas por el ripio del terreno.",
+          "6.07": "Estado de SPAT en condiciones optimas para su operacion.",
+          "6.08": "Barras Equipotenciales, cantidad, posición (Según proyecto y detalle).",
+          "6.09": "Aisladores en barras equipotenciales.",
+          "6.10": "Terminales de cables, correctamente Instalados en barras equipotenciales.",
+          "6.11": "Cables de tierra recorrido descendente sin vueltas.",
+          "6.12": "Identificación de cables de tierra en registro de pozo\n(cintillos tipo bandera).",
+          "6.13": "Identificación de cables de tierra en cajas de pase (cintillos tipo bandera) - inicio y fin de la instalacion.",
+          "6.14": "Identificación de cables de tierra en Barra equipotencial\n(cintillos tipo bandera).",
+          "6.15": "Interconexión de Pozos de puesta a tierra.",
+          "6.16": "Puesta a tierra de todo elemento metálico no energizado (puertas, Escaleras peatonal, de Torre,shelter, soporte de escalerilla, concertina) de acuerdo a plano Asbuilt de puesta a tierra )",
+          "6.17": "Los Terminales de cables se encuentran instalados sin hilos de cobre expuesto.",
+          "6.18": "La ductería esta empotrada y/o adosada según CNE (PVC, Conduit).",
+          "6.19": "Tuberías ordenadas y fijas.",
+          "6.20": "Conexión a barra equipotencial de patio, con sus respectivas lineas a tierra (según plano o detalle).",
+          "6.21": "El conexionado de Pozo a Tierra para la descarga de Pararrayos es independiente.",
+          "6.22": "Grapas de conexión de pozos a tierra cumplen con lo especificado en el CNE (no mas de un conductor por electrodo salvo la grapa este diseeñado para conexión multiple).",
+          "6.23": "Ordenamiento de cables en pozos a tierra.",
+          "6.24": "Medicion del sistema de Puesta a Tierra General (menor a 5 ohmios).",
+          "6.25": "Medicion de Continuidad de SPAT."
+        }
+      },
+      "B": {
+        "descripcion": "DOCUMENTACIÓN DE OBRA",
+        "sub_items": {
+          "B.01": "Planos As Built del proyecto.",
+          "B.02": "Estudio de Resistividad."
+        }
+      },
+      "C": {
+        "descripcion": "LAYOUT",
+        "sub_items": {
+          "C.01": "Ubicación de Shelter y Tablero de Energía según proyecto."
+        }
+      }
+    },
+    "ENLACE MICROONDAS": {
+      "1": {
+        "descripcion": "VERIFICACIÓN DEL EQUIPAMIENTO Y ACCESORIOS INSTALADO",
+        "sub_items": {
+          "1.1": "Se verificará el equipamiento instalado en torre.",
+          "1.2": "Se verificará la cantidad de equipos en torre.",
+          "1.3": "Se verificará la marca y modelo del equipamiento en torre.",
+          "1.4": "Se verificará la serie del equipamiento.",
+          "1.5": "Se verificará instalación (Montaje y/o fijación)."
+        }
+      },
+      "2": {
+        "descripcion": "VERIFICACIÓN DE INSTALACIÓN-Montaje de conjunto OUTDOOR",
+        "sub_items": {
+          "2.1": "Conjunto OUTDOOR (antena y radio) deben estar correctamente fijados al pipe del soporte de antena.",
+          "2.11": "Cableado SFTP y/o de fibra óptica, deberá hacer uso de: i) etiquetado,",
+          "2.2": "Conjunto OUTDOOR y sus accesorios adyacentes no están en contacto con el cable de bajada de Pararrayos.",
+          "2.3": "Los cables SFTP, coaxial (RF y energía) y/o fibra óptica del conjunto outdoor deben estar correctamente instalados.",
+          "2.4": "Los terminales de cables SFTP y coaxial RF del conjunto outdoor tienen material sellante (por ejemplo: silicona) para evitar las filtraciones de agua.Los cables de fibra óptica y coaxial energía cuentan con terminales que previenen las filtraciones de agua por tanto no es necesario material sellante",
+          "2.5": "Los cables SFTP, coaxial energía y de fibra óptica tienen lazo de goteo en su recorrido para evitar filtraciones de agua. No hay lazo de goteo en el ingreso de los cables al shleter porque es vertical.",
+          "2.6": "Conjunto OUTDOOR debe estar conectado al sistema de puesta a tierra a través de una barra de aterramiento.",
+          "2.7": "Cableado SFTP y coaxial energía debe estar conectado al sistema de puesta a tierra en no menos de dos puntos de aterramiento. Los cables coaxiales RF y de fibra óptica no requieren puntos de aterramiento.",
+          "2.8": "Las radios deben estar conectados a través de un POE injector (para equipamiento RADWIN) o a través de su cableado propietario (para equipamiento NOKIA) a una llave termomagnética.",
+          "2.9": "Cable SFTP y/o de fibra óptica deben ser para instalaciones en exteriores."
+        }
+      }
+    },
+    "NETWORKING": {
+      "1.1": {
+        "descripcion": "PROT DE PRUEBAS - Reinicio del (de los) Router(s) y/o Switch(es):",
+        "sub_items": {
+          "1.1.1": "Se verifica el etiquetado y el ordenamiento de cableado en el equipo",
+          "1.1.2": "Verificación la \"Memoria\" y \"CPU\" con los comandos: “show system cpu” y “show system memory-pools”",
+          "1.1.3": "Reiniciar el equipo usando el comando \"admin reboot now\". Verificar que el equipo se reestablece completamente.",
+          "1.1.4": "Reiniciar el equipo de manera abrupta (bajar el/los ITMs asignados al equipo) y luego de 1 minuto subir el/los ITMs asignados al equipo. Verificar el restablecimiento de operación del equipo,al subir el/los ITMs, ingresando con las credenciales de acceso y anotar el tiempo de restablecimiento"
+        }
+      },
+      "1.2": {
+        "descripcion": "PROT DE PRUEBAS - Redundancia de Fuente de Poder, Ventiladores y Versión del Sistema Operativo: Aplica sólo para el router core de Acceso (7750 SR7) y el router Distrital (7210 SAS-T)",
+        "sub_items": {
+          "1.2.1": "Apagar la fuente A de energia del equipo y verificar que el equipo sigue funcionando correctamente, luego encender la fuente A y verificar que ambas fuentes se encuentren activas. Y verificar la operación de las fuentes de poder mediante el comando “show chassis power-supply”.",
+          "1.2.2": "Apagar la fuente B de energia del equipo y verificar que el equipo sigue funcionando correctamente, luego encender la fuente B y verificar que ambas fuentes se encuentren activas. Y verificar la operación de las fuentes de poder mediante el comando “show chassis power-supply”.",
+          "1.2.3": "Verificar el estado de los ventiladores\nSe verifican con el comando \"show chassis environment\"",
+          "1.2.4": "Visualizar la versión del sistema operativa “TiMOS” mediante el comando:\n“show versión” y anotar las versiones de los sistemas operativos de cada dispositivo de red."
+        }
+      },
+      "1.3": {
+        "descripcion": "PROT DE PRUEBAS - Verificación de Tarjetas Instaladas y Redundancia de Controladoras. (Aplica para 7750 SR-7)",
+        "sub_items": {
+          "1.3.1": "Verificar las tarjetas instaladas en el dispositivo de red y los detalles de las mismas, mediante los comandos: “show card”, “show card A detail” y “show card B detail”",
+          "1.3.2": "En la controladora activa ejecutamos el comando “admin redundancy force-switchover now”, el equipo conmutará de controladora. Verificar que el estado de los protocolos de enrutamiento no se vean afectados empleando el comando “show router status” antes y despues de la conmutacion.",
+          "1.3.3": "La controladora que estaba en modo standby ahora sera la activa, verificar esto con el comando \"show card\". Ahora esta controladora activa la retiramos en “caliente” y la reinsertamos, con lo cual el equipo conmutará nuevamente de controladora. Verificar que el estado de los protocolos de enrutamiento no se vean afectados empleando el comando “show router status” antes y despues de esta conmutacion."
+        }
+      },
+      "1.4": {
+        "descripcion": "PROT DE PRUEBAS - Chasis y Puertos:",
+        "sub_items": {
+          "1.4.1": "Verificar la información del chasis mediante el comando: “show chassis”.",
+          "1.4.2": "Verificar el número de puertos, tipos (Eléctrico u Óptico), velocidad de puerto, Conector, módulos de expansión para crecimiento, etc. Mediante el comando “show port",
+          "1.4.3": "Verificar los parámetros de operación de los puertos del dispositivo de red, mediante los comandos: “show port x/y/z” y “show port x/y/z detail”. Anotar los resultados."
+        }
+      },
+      "2.1": {
+        "descripcion": "PROT DE SERVICIO - Protocolos de Capa 2 en la red de acceso IP/MPLS",
+        "sub_items": {
+          "2.1.1": "Visualizar el tipo de enlace, los parámetros de configuración y el tipo de medio, mediante los comandos “show port” y “show port a/b/c detail”.",
+          "2.1.2": "Visualizar los vecinos en capa 2, mediante el protocolo LLDP y los comandos “Show system lldp” y “show system lldp neighbor”.",
+          "2.1.3": "Verificar la conectividad hacia el router core de la red de Acceso, a través del comando “ping dirección IP del router core”"
+        }
+      },
+      "2.2": {
+        "descripcion": "PROT DE SERVICIO - Servicios de Capa 2 en la red de Acceso IP/MPLS:",
+        "sub_items": {
+          "2.2.1": "Visualizar servicios de capa 2, tales como EPIPE y VPLS, mediante el comando “show service service-using”."
+        }
+      },
+      "2.3": {
+        "descripcion": "PROT DE SERVICIO - Protocolos MPLS de la red de Acceso IP/MPLS:",
+        "sub_items": {
+          "2.3.1": "Visualizar el estado administrativo y operacional del protocolo MPLS, en el dispositivo de la red de acceso, mediante los comandos “show router mpls status” y “show router mpls interface”.",
+          "2.3.2": "Visualizar el estado administrativo y operacional del protocolo LDP, en el dispositivo de la red de acceso, mediante los comandos “show router ldp status” y “show router ldp interface”."
+        }
+      },
+      "2.4": {
+        "descripcion": "PROT DE SERVICIO - Servicios MPLS en la red de Acceso IP/MPLS",
+        "sub_items": {
+          "2.4.1": "Visualizar servicios del protocolo MPLS, tales como EPIPE, VPLS, VPRN. IES, etc., mediante el comando “show service service-using”."
+        }
+      },
+      "2.5": {
+        "descripcion": "PROT DE SERVICIO - Protocolos de Capa 3",
+        "sub_items": {
+          "2.5.1": "Verificar los protocolos de capa 3, tales como IPv4 e ISIS, mediante los comandos “show router interface, “show router interface system”, “show router isis status”, “show router isis interface”, “show router isis adjacency”, etc."
+        }
+      },
+      "2.6": {
+        "descripcion": "PROT DE SERVICIO - Servicios de Capa 3",
+        "sub_items": {
+          "2.6.1": "Constatar los servicios de capa 3, mediante los comandos “show service service-using ies customer 1” y “show service service using vprn customer 1”."
+        }
+      },
+      "2.7": {
+        "descripcion": "PROT DE SERVICIO - Administración y Seguridad de Red",
+        "sub_items": {
+          "2.7.1": "Verificar la configuración de administración, observando la habilitación del protocolo SNMP, mediante el comando “show system information”.",
+          "2.7.2": "Observar el valor del parámetro “persist” mediante el comando “show bof”.",
+          "2.7.3": "Visualizar los distintos usuarios para el acceso y operación del dispositivo de red mediante el comando “show system security user”.",
+          "2.7.4": "Visualizar los permisos de los usuarios para el acceso a los dispositivos de red."
+        }
+      }
+    },
+    "PLANTA INTERNA": {
+      "1": {
+        "descripcion": "INSPECCIÓN DE GABINETES-INSTALACION-PUESTA A TIERRA-ETIQUETADO",
+        "sub_items": {
+          "1.1": "Gabinete ODF_DDF",
+          "1.2": "Gabinete de COMUNICACIONES (DC)",
+          "1.3": "Gabinete de COMUNICACIONES (AC/DC)",
+          "1.4": "Gabinete de SERVIDORES (AC)"
+        }
+      },
+      "2": {
+        "descripcion": "INSPECCIÓN FÍSICA DE EQUIPOS Y ELEMENTOS INSTALADOS EN GABINETE-INSTALACION-PUESTA A TIERRA-ETIQUETADO",
+        "sub_items": {
+          "2.1": "Elementos instalados en Gabinete ODF_DDF",
+          "2.2": "Elementos y Equipos instalados en Gabinete de COMUNICACIONES (DC)",
+          "2.3": "Elementos y Equipos instalados en Gabinete de COMUNICACIONES (AC/DC)",
+          "2.4": "Elementos y Equipos instalados en Gabinete de SERVIDORES (AC)"
+        }
+      },
+      "3": {
+        "descripcion": "INSPECCIÓN FÍSICA DE LA INSTALACIÓN DE ESCALERILLAS DE CABLES DE DATOS Y ENERGÍA -INSTALACION-PUESTA A TIERRA",
+        "sub_items": {
+          "3.1": "Escalerillas"
+        }
+      }
+    },
+    "SEGURIDAD FISICA": {
+      "4.2.1": {
+        "descripcion": "Funcional en sitio — Sistema de sensores",
+        "sub_items": {
+          "4.2.1.1": "Se verifica conectividad hacia la dirección IP del controlador de seguridad.",
+          "4.2.1.2": "Se verifica una alarma cuando el sensor de aniego detecta inundación en el Shelter.",
+          "4.2.1.3": "Se verifica una alarma cuando el sensor de puerta abierta detecta apertura de la puerta del Shelter.",
+          "4.2.1.4": "Se verifica una alarma cuando el sensor de humo detecta humo en el Shelter (hacer uso de spray).",
+          "4.2.1.5": "La sirena se activa cuando uno de los sensores se encuentra alarmado.",
+          "4.2.1.6": "Se verifica que la fecha del extintor de incendio se encuentra vigente."
+        }
+      },
+      "4.2.2": {
+        "descripcion": "Funcional en sitio — Sistema de video vigilancia",
+        "sub_items": {
+          "4.2.2.1": "Se verifica conectividad hacia la dirección IP de la cámara exterior.",
+          "4.2.2.2": "Se puede visualizar el video en vivo de la cámara exterior.",
+          "4.2.2.3": "Se puede realizar control PTZ en la cámara exterior.",
+          "4.2.2.4": "Anotar los siguientes parámetros de configuración de video para la cámara exterior:",
+          "4.2.2.5": "Se verifica que el tamaño de la memoria SD de la cámara exterior es de al menos 64GB (58GB reales).",
+          "4.2.2.6": "Se puede visualizar la grabación de video por eventos en la cámara exterior."
+        }
+      },
+      "4.2.3": {
+        "descripcion": "Funcional en sitio — Sistema de control de acceso",
+        "sub_items": {
+          "4.2.3.1": "Se verifica conectividad hacia la dirección IP del controlador de acceso.",
+          "4.2.3.2": "El lector RFID de ingreso a través de una tarjeta RFID autorizada permite la apertura de la puerta principal.",
+          "4.2.3.3": "El lector RFID de ingreso a través de una tarjeta RFID no autorizada, no permite la apertura de la puerta principal.",
+          "4.2.3.4": "El lector RFID de salida a través de una tarjeta RFID autorizada permite la apertura de la puerta principal.",
+          "4.2.3.5": "El lector RFID de salida a través de una tarjeta RFID no autorizada, no permite la apertura de la puerta principal.",
+          "4.2.3.6": "Se tiene apertura de la puerta principal cuando se envía acción de apertura remota desde el NOC a través del gestor."
+        }
+      },
+      "4.1.1": {
+        "descripcion": "Instalación — Sistema de sensores",
+        "sub_items": {
+          "4.1.1.1": "Ubicación del sensor de humo según plano.",
+          "4.1.1.10": "La sirena flash está correctamente instalada.",
+          "4.1.1.11": "El cableado de la sirena flash está correctamente instalado y conectado al controlador de seguridad.",
+          "4.1.1.12": "El controlador de seguridad está correctamente instalado.",
+          "4.1.1.13": "El cableado de red del controlador de seguridad está correctamente instalado y conectado al Switch PoE.",
+          "4.1.1.14": "Ubicación del extintor de incendio según plano.",
+          "4.1.1.15": "El extintor de incendio está correctamente instalado.",
+          "4.1.1.2": "El sensor de humo está correctamente instalado.",
+          "4.1.1.3": "El cableado del sensor de humo está correctamente instalado y conectado al controlador de seguridad.",
+          "4.1.1.4": "Ubicación del sensor de aniego según plano.",
+          "4.1.1.5": "El sensor de aniego está correctamente instalado.",
+          "4.1.1.6": "El cableado del sensor de aniego está correctamente instalado y conectado al controlador de seguridad.",
+          "4.1.1.7": "Ubicación del sensor de puerta abierta (Shelter) según plano.",
+          "4.1.1.8": "El cableado del sensor de puerta abierta (Shelter) está correctamente instalado y conectado al controlador de seguridad.",
+          "4.1.1.9": "Ubicación de la sirena flash según plano."
+        }
+      },
+      "4.1.2": {
+        "descripcion": "Instalación — Sistema de video vigilancia",
+        "sub_items": {
+          "4.1.2.1": "Ubicación de la cámara exterior según plano.",
+          "4.1.2.2": "La cámara exterior está correctamente instalada.",
+          "4.1.2.3": "El cableado de red de la cámara exterior está correctamente instalado y conectado al Switch PoE.",
+          "4.1.2.4": "Ubicación del micrófono según plano.",
+          "4.1.2.5": "El micrófono está correctamente instalado.",
+          "4.1.2.6": "Ubicación del parlante según plano.",
+          "4.1.2.7": "El parlante está correctamente instalado."
+        }
+      },
+      "4.1.3": {
+        "descripcion": "Instalación — Sistema de control de acceso",
+        "sub_items": {
+          "4.1.3.1": "El controlador de acceso está correctamente instalado.",
+          "4.1.3.10": "La cerradura electromecánica está correctamente instalada.",
+          "4.1.3.2": "El cableado de red del controlador de acceso está correctamente instalado y conectado al Switch PoE.",
+          "4.1.3.3": "Ubicación del lector RFID de ingreso según plano.",
+          "4.1.3.4": "El lector RFID de ingreso está correctamente instalado.",
+          "4.1.3.5": "El cableado del lector RFID de ingreso a la llegada del controlador de acceso está correctamente instalado y conectado.",
+          "4.1.3.6": "Ubicación del lector RFID de salida según plano.",
+          "4.1.3.7": "El lector RFID de salida está correctamente instalado.",
+          "4.1.3.8": "El cableado del lector RFID de salida a la llegada del controlador de acceso está correctamente instalado y conectado.",
+          "4.1.3.9": "Ubicación de la cerradura electromecánica según plano."
+        }
+      },
+      "4.3.1": {
+        "descripcion": "Integración — Sistema de sensores",
+        "sub_items": {
+          "4.3.1.1": "Se verifica de forma gráfica en el gestor que el controlador de seguridad cuenta con conectividad.",
+          "4.3.1.2": "Se verifica en el gestor el registro de alarma sobre la prueba realizada en el nodo con el sensor de aniego.",
+          "4.3.1.3": "Se verifica en el gestor el registro de alarma sobre la prueba realizada en el nodo con el sensor de puerta abierta del Shelter.",
+          "4.3.1.4": "Se verifica en el gestor el registro de alarma sobre la prueba realizada en el nodo con el sensor de humo."
+        }
+      },
+      "4.3.2": {
+        "descripcion": "Integración — Sistema de video vigilancia",
+        "sub_items": {
+          "4.3.2.1": "Se verifica de forma gráfica en el gestor que la cámara exterior cuenta con conectividad.",
+          "4.3.2.2": "Se puede visualizar desde el gestor el video en vivo de la cámara exterior.",
+          "4.3.2.3": "Se puede realizar control PTZ desde el gestor a la cámara exterior.",
+          "4.3.2.4": "Se puede visualizar desde el gestor la grabación de video por eventos de la cámara exterior."
+        }
+      },
+      "4.3.3": {
+        "descripcion": "Integración — Sistema de control de acceso",
+        "sub_items": {
+          "4.3.3.1": "Se verifica de forma gráfica en el gestor que el controlador de acceso cuenta con conectividad.",
+          "4.3.3.2": "Se verifica en el gestor el registro de ingreso a través de una tarjeta RFID autorizada.",
+          "4.3.3.3": "Se verifica en el gestor el registro de intento de ingreso con tarjeta RFID no autorizada.",
+          "4.3.3.4": "Se verifica en el gestor el registro de salida a través de una tarjeta RFID autorizada.",
+          "4.3.3.5": "Se verifica en el gestor el registro de intento de salida con tarjeta RFID no autorizada.",
+          "4.3.3.6": "Se verifica en el gestor el registro de apertura remota de la puerta."
         }
       }
     }

@@ -306,9 +306,8 @@ export function construirFichaTecnicaEstructurada(obs, sitioInfo = {}) {
     tarjetasCampos.push({ key: 'codigo_obs', label: 'Código de Observación', value: codigoObservacion, isCode: true, highlight: true })
   }
 
-  // Siempre visibles: Hito y Protocolo
-  tarjetasCampos.push({ key: 'hito', label: 'Hito', value: hito })
-  tarjetasCampos.push({ key: 'protocolo', label: 'Protocolo', value: protocolo })
+  // Siempre visibles: Hito y Protocolo juntos en una sola tarjeta
+  tarjetasCampos.push({ key: 'hito_protocolo', label: 'Hito · Protocolo', value: `${hito} · ${protocolo}`, wide: true })
 
   if (subsistema) {
     tarjetasCampos.push({ key: 'subsistema', label: 'Subsistema', value: subsistema, wide: true })
@@ -321,12 +320,12 @@ export function construirFichaTecnicaEstructurada(obs, sitioInfo = {}) {
   // Solo mostrar descripción del JSON en Ítem si la observación realmente tiene un Ítem asignado (o deducible de su sub-ítem numérico)
   const itemRow = {
     asignado: rawItemAsignado || '—',
-    adicionalJson: rawItemAsignado && infoProto?.descripcionItem ? infoProto.descripcionItem : ''
+    adicionalJson: infoProto?.descripcionItem || ''
   }
 
   const subItemRow = {
     asignado: rawSubAsignado || '—',
-    adicionalJson: rawSubAsignado && infoProto?.detalleSubItem ? infoProto.detalleSubItem : ''
+    adicionalJson: infoProto?.detalleSubItem || ''
   }
 
   // Bloques de texto en el orden solicitado (solo si tienen información en observaciones y sin duplicar comentarios idénticos):

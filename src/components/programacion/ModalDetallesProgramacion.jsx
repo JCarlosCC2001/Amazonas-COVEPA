@@ -1274,7 +1274,7 @@ export default function ModalDetallesProgramacion({
                                 <strong style={{ color: ficha.itemRow.asignado === '—' ? 'var(--text-muted)' : '#003060', fontVariantNumeric: 'tabular-nums' }}>
                                   {ficha.itemRow.asignado}
                                 </strong>
-                                {ficha.itemRow.adicionalJson ? ` — ${ficha.itemRow.adicionalJson}` : ''}
+                                {ficha.itemRow.adicionalJson ? ` — ${ficha.itemRow.adicionalJson}` : <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}> — Sin información en el catálogo de protocolos</span>}
                               </span>
                             </div>
                             <div className="ficha-protocolo-row">
@@ -1286,7 +1286,7 @@ export default function ModalDetallesProgramacion({
                                 <strong style={{ color: ficha.subItemRow.asignado === '—' ? 'var(--text-muted)' : '#003060', fontVariantNumeric: 'tabular-nums' }}>
                                   {ficha.subItemRow.asignado}
                                 </strong>
-                                {ficha.subItemRow.adicionalJson ? ` — ${ficha.subItemRow.adicionalJson}` : ''}
+                                {ficha.subItemRow.adicionalJson ? ` — ${ficha.subItemRow.adicionalJson}` : <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}> — Sin información en el catálogo de protocolos</span>}
                               </span>
                             </div>
                           </div>

@@ -33,6 +33,7 @@ import {
   resolveCuadrillaDeSitio,
   resolverIdPersonalTecnico,
   resolverNombreTecnico,
+  normalizarEstadoObservacion,
   ID_PERSONAL_POR_TECNICO
 } from '../shared/reportesCore'
 import { fetchPersonal } from '../services/personalService'
@@ -72,7 +73,7 @@ function TableHeaderSortable({ label, field, currentField, currentDirection, onS
   )
 }
 
-function SitioAcordeon({ sitio, stats, filtros, sitioInfo, onSelectObs, gilatOptions = [], defaultOpen = false }) {
+function SitioAcordeon({ sitio, stats, filtros, sitioInfo, onSelectObs, gilatOptions = [], defaultOpen = false, refreshTrigger = 0 }) {
   const [isOpen, setIsOpen] = useState(defaultOpen)
   const [obsData, setObsData] = useState(null)
   const [loadingObs, setLoadingObs] = useState(() => Boolean(defaultOpen))
@@ -107,7 +108,7 @@ function SitioAcordeon({ sitio, stats, filtros, sitioInfo, onSelectObs, gilatOpt
     setIsOpen(prev => !prev)
   }
 
-  // Cargar/refrescar observaciones cuando el acordeón se abre o cambia cualquier filtro activo
+  // Cargar/refrescar observaciones cuando el acordeón se abre, cambia cualquier filtro activo o se actualiza una observación
   useEffect(() => {
     if (isOpen) {
       loadSitioObs()
@@ -116,7 +117,7 @@ function SitioAcordeon({ sitio, stats, filtros, sitioInfo, onSelectObs, gilatOpt
       setObsData(null)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, filtrosSitioKey])
+  }, [isOpen, filtrosSitioKey, refreshTrigger])
 
   return (
     <div className={`agrupada-card ${isOpen ? 'open' : ''}`}>
@@ -141,16 +142,51 @@ function SitioAcordeon({ sitio, stats, filtros, sitioInfo, onSelectObs, gilatOpt
             </div>
           </div>
           <div className="agrupada-site-pills">
-            {stats.pendientes > 0 && <span className="pill pill-yellow">{stats.pendientes} pendientes</span>}
-            {stats.solicitando > 0 && <span className="pill pill-blue">{stats.solicitando} solicitando</span>}
-            {stats.enRevision > 0 && <span className="pill pill-blue">{stats.enRevision} en revisión</span>}
-            {stats.documentacion > 0 && <span className="pill pill-purple">{stats.documentacion} documentación</span>}
-            {stats.prevalidadas > 0 && <span className="pill pill-green">{stats.prevalidadas} pre-validadas</span>}
-            {stats.enviadas > 0 && <span className="pill pill-purple">{stats.enviadas} subidas</span>}
-            {stats.validadas > 0 && <span className="pill pill-green">{stats.validadas} validadas</span>}
-            {stats.rechazadas > 0 && <span className="pill pill-red">{stats.rechazadas} rechazadas</span>}
-            {stats.criticas > 0 && <span className="pill pill-red">{stats.criticas} críticas</span>}
-            {stats.descartadas > 0 && <span className="pill pill-dark">{stats.descartadas} descartadas</span>}
+            {stats.pendientes > 0 && (
+              <span className="pill pill-yellow">
+                {stats.pendientes} {stats.pendientes === 1 ? 'pendiente' : 'pendientes'}
+              </span>
+            )}
+            {stats.solicitando > 0 && (
+              <span className="pill pill-orange">
+                {stats.solicitando} solicitando revisión
+              </span>
+            )}
+            {stats.enRevision > 0 && (
+              <span className="pill pill-blue">
+                {stats.enRevision} en revisión
+              </span>
+            )}
+            {stats.documentacion > 0 && (
+              <span className="pill pill-indigo">
+                {stats.documentacion} documentación
+              </span>
+            )}
+            {stats.prevalidadas > 0 && (
+              <span className="pill pill-teal">
+                {stats.prevalidadas} {stats.prevalidadas === 1 ? 'pre-validada' : 'pre-validadas'}
+              </span>
+            )}
+            {stats.validadas > 0 && (
+              <span className="pill pill-green">
+                {stats.validadas} {stats.validadas === 1 ? 'validada' : 'validadas'}
+              </span>
+            )}
+            {stats.rechazadas > 0 && (
+              <span className="pill pill-red">
+                {stats.rechazadas} {stats.rechazadas === 1 ? 'rechazada' : 'rechazadas'}
+              </span>
+            )}
+            {stats.criticas > 0 && (
+              <span className="pill pill-critico">
+                {stats.criticas} {stats.criticas === 1 ? 'crítica' : 'críticas'}
+              </span>
+            )}
+            {stats.descartadas > 0 && (
+              <span className="pill pill-dark">
+                {stats.descartadas} {stats.descartadas === 1 ? 'descartada' : 'descartadas'}
+              </span>
+            )}
           </div>
         </div>
         <div className="agrupada-site-meta">
@@ -244,9 +280,14 @@ function SitioAcordeon({ sitio, stats, filtros, sitioInfo, onSelectObs, gilatOpt
                           </span>
                         </td>
                         <td className="col-obs-estado">
-                          <span className={`estado-badge ${estadoCovepaBadge(o.estado_covepa)}`}>
-                            {o.estado_covepa || 'Pendiente'}
-                          </span>
+                          {(() => {
+                            const estadoNorm = normalizarEstadoObservacion(o.estado_covepa, Boolean(o.fecha_subsanacion))
+                            return (
+                              <span className={`estado-badge ${estadoCovepaBadge(estadoNorm)}`}>
+                                {estadoNorm}
+                              </span>
+                            )
+                          })()}
                         </td>
                         <td className="col-obs-fecha">
                           <span style={{ fontSize: 'var(--text-sm)', color: o.fecha_subsanacion ? 'var(--accent)' : 'var(--text-muted)', whiteSpace: 'nowrap' }}>
@@ -283,7 +324,7 @@ function SitioAcordeon({ sitio, stats, filtros, sitioInfo, onSelectObs, gilatOpt
   )
 }
 
-function GrupadaView({ resumen, loading, filtros, sitiosMap = {}, onSelectObs, gilatOptions = [] }) {
+function GrupadaView({ resumen, loading, filtros, sitiosMap = {}, onSelectObs, gilatOptions = [], refreshTrigger = 0 }) {
   const sitios = Object.keys(resumen).sort()
   const isSearchActive = Boolean(filtros?.search && filtros.search.trim().length > 0)
   const shouldAutoOpen = isSearchActive && sitios.length <= 5
@@ -321,6 +362,7 @@ function GrupadaView({ resumen, loading, filtros, sitiosMap = {}, onSelectObs, g
           onSelectObs={onSelectObs}
           gilatOptions={gilatOptions}
           defaultOpen={shouldAutoOpen}
+          refreshTrigger={refreshTrigger}
         />
       ))}
     </div>
@@ -333,7 +375,18 @@ function GrupadaView({ resumen, loading, filtros, sitiosMap = {}, onSelectObs, g
 export default function Observaciones() {
   const [observaciones, setObservaciones] = useState([])
   const [totalCount, setTotalCount] = useState(0)
-  const [kpis, setKpis] = useState({ total: 0, pendientes: 0, solicitando: 0, enRevision: 0, documentacion: 0, validadas: 0, rechazadas: 0, descartadas: 0 })
+  const [kpis, setKpis] = useState({
+    total: 0,
+    pendientes: 0,
+    solicitando: 0,
+    enRevision: 0,
+    documentacion: 0,
+    prevalidadas: 0,
+    validadas: 0,
+    rechazadas: 0,
+    criticas: 0,
+    descartadas: 0
+  })
   const [filtros, setFiltros] = useState({ protocolos: [], estadosCovepa: [], sitios: [] })
   const [loading, setLoading] = useState(true)
   const [loadingKpis, setLoadingKpis] = useState(true)
@@ -342,6 +395,7 @@ export default function Observaciones() {
   const [exporting, setExporting] = useState(false)
   const [selectedObs, setSelectedObs] = useState(null)
   const [gruposData, setGruposData] = useState({})
+  const [agrupadaRefreshKey, setAgrupadaRefreshKey] = useState(0)
   const [sitiosMap, setSitiosMap] = useState(() => {
     const init = {}
     for (const s of (ASIGNACIONES_BASE || [])) {
@@ -783,6 +837,7 @@ export default function Observaciones() {
     loadKpis(true)
     if (vista === 'agrupada') {
       loadAgrupada()
+      setAgrupadaRefreshKey(prev => prev + 1)
     } else if (estadoCovepa || filtroDemora) {
       // Si hay filtro de estado o demora activo y la observación cambió, refrescar la lista filtrada
       loadData()
@@ -910,11 +965,14 @@ export default function Observaciones() {
       className: 'col-obs-estado',
       align: 'left',
       sortable: true,
-      render: (o) => (
-        <span className={`estado-badge ${estadoCovepaBadge(o.estado_covepa)}`}>
-          {o.estado_covepa || 'Pendiente'}
-        </span>
-      )
+      render: (o) => {
+        const estadoNorm = normalizarEstadoObservacion(o.estado_covepa, Boolean(o.fecha_subsanacion))
+        return (
+          <span className={`estado-badge ${estadoCovepaBadge(estadoNorm)}`}>
+            {estadoNorm}
+          </span>
+        )
+      }
     },
     {
       key: 'fecha',
@@ -1322,7 +1380,12 @@ export default function Observaciones() {
             {/* Botón Refrescar (en Fila 1 junto al buscador y filtros) */}
             <button
               className="refresh-btn"
-              onClick={() => { loadData(); loadKpis(true); loadAgrupada() }}
+              onClick={() => {
+                loadData()
+                loadKpis(true)
+                loadAgrupada()
+                if (vista === 'agrupada') setAgrupadaRefreshKey(prev => prev + 1)
+              }}
               disabled={loading || loadingAgrupada}
               title="Refrescar datos"
             >
@@ -1402,6 +1465,7 @@ export default function Observaciones() {
             sitiosMap={sitiosMap}
             onSelectObs={obs => setSelectedObs(obs)}
             gilatOptions={gilatOptions}
+            refreshTrigger={agrupadaRefreshKey}
           />
         </div>
       ) : (

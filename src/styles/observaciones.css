@@ -1358,7 +1358,7 @@
   color: #003060;
 }
 
-/* Pills rápidos de conteo */
+/* Pills rápidos de conteo (9 estados oficiales COVEPA) */
 .pill {
   display: inline-block;
   padding: 0.2rem 0.65rem;
@@ -1366,12 +1366,7 @@
   font-size: var(--text-xs);
   font-weight: var(--fw-semibold);
   white-space: nowrap;
-}
-
-.pill-red {
-  background: #fee2e2;
-  border: 1px solid #fca5a5;
-  color: #991b1b;
+  font-variant-numeric: tabular-nums;
 }
 
 .pill-yellow {
@@ -1380,22 +1375,58 @@
   color: #92400e;
 }
 
+.pill-orange {
+  background: #ffedd5;
+  border: 1px solid #fed7aa;
+  color: #c2410c;
+}
+
 .pill-blue {
   background: #e0f2fe;
   border: 1px solid #7dd3fc;
   color: #0369a1;
 }
 
-.pill-dark {
-  background: #f1f5f9;
-  border: 1px solid #cbd5e1;
-  color: #475569;
+.pill-indigo {
+  background: #e0e7ff;
+  border: 1px solid #c7d2fe;
+  color: #3730a3;
+}
+
+.pill-teal {
+  background: #ccfbf1;
+  border: 1px solid #5eead4;
+  color: #0f766e;
 }
 
 .pill-green {
   background: #dcfce7;
   border: 1px solid #86efac;
   color: #166534;
+}
+
+.pill-red {
+  background: #fee2e2;
+  border: 1px solid #fca5a5;
+  color: #991b1b;
+}
+
+.pill-critico {
+  background: #ffe4e6;
+  border: 1px solid #fb7185;
+  color: #9f1239;
+}
+
+.pill-purple {
+  background: #f3e8ff;
+  border: 1px solid #d8b4fe;
+  color: #7e22ce;
+}
+
+.pill-dark {
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  color: #475569;
 }
 
 /* Lista interna de observaciones */

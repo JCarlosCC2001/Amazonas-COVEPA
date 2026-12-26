@@ -16,7 +16,7 @@ import {
 import { asegurarProgramacionSitio } from './programacionService'
 import { ASIGNACIONES_BASE } from './sitiosService'
 import { getPeruDateStr, getPeruISOString } from '../utils/helpers'
-import { TECNICO_POR_ID_PERSONAL } from '../shared/reportesCore'
+import { TECNICO_POR_ID_PERSONAL, normalizarEstadoObservacion } from '../shared/reportesCore'
 
 export {
   sincronizarAuditoriaObservacion,
@@ -186,7 +186,10 @@ async function fetchAllRowsInBatches(tableName, selectColumns, filters = {}) {
     const to = Math.min((i + 1) * PAGE_SIZE_MAX - 1, total - 1)
     let q = supabase.from(tableName).select(selectColumns)
     q = applyQueryFilters(q, filters)
-    q = q.range(from, to)
+    q = q
+      .order('id_sitio', { ascending: true })
+      .order('id_obs', { ascending: true })
+      .range(from, to)
     promises.push(q)
   }
 
@@ -494,46 +497,58 @@ export async function exportObservacionesCSV(filters = {}) {
 // 6. VISTA AGRUPADA — Paso 1: Resumen por sitio de COVEPA
 // ────────────────────────────────────────────────────────────
 export async function fetchResumenPorSitio(filters = {}) {
-  const data = await fetchAllRowsInBatches('observaciones', 'id_sitio,estado_covepa,fecha_subsanacion', filters)
+  const data = await fetchAllRowsInBatches('observaciones', 'id_obs,id_sitio,estado_covepa,fecha_subsanacion', filters)
 
   const resumen = {}
+  const seenKeys = new Set()
   for (const row of data) {
-    if (!resumen[row.id_sitio]) {
-      resumen[row.id_sitio] = { total: 0, pendientes: 0, solicitando: 0, documentacion: 0, descartadas: 0, subsanadas: 0, validadas: 0, prevalidadas: 0, criticas: 0, enRevision: 0, rechazadas: 0 }
+    const siteId = (row.id_sitio || '').trim()
+    if (!siteId) continue
+    if (row.id_obs) {
+      const dedupKey = `${siteId}|${row.id_obs}`
+      if (seenKeys.has(dedupKey)) continue
+      seenKeys.add(dedupKey)
     }
-    const r = resumen[row.id_sitio]
+
+    if (!resumen[siteId]) {
+      resumen[siteId] = {
+        total: 0,
+        pendientes: 0,
+        solicitando: 0,
+        enRevision: 0,
+        documentacion: 0,
+        prevalidadas: 0,
+        validadas: 0,
+        subsanadas: 0,
+        rechazadas: 0,
+        criticas: 0,
+        descartadas: 0
+      }
+    }
+    const r = resumen[siteId]
     r.total++
 
-    const rawSt = row.estado_covepa ? row.estado_covepa.trim() : null
-    let st = 'Pendiente'
-    if (rawSt === 'Descartado') st = 'Descartado'
-    else if (rawSt === 'Crítico' || rawSt === 'Critico') st = 'Crítico'
-    else if (rawSt === 'Pre-validado' || rawSt === 'Pre-Validado' || rawSt === 'Prevalidado') st = 'Pre-validado'
-    else if (rawSt === 'Solicitando Revision' || rawSt === 'Solicitando Revisión') st = 'Solicitando Revisión'
-    else if (rawSt === 'Documentación' || rawSt === 'Documentacion') st = 'Documentación'
-    else if (rawSt === 'En Revision' || rawSt === 'En Revisión') st = 'En Revision'
-    else if (rawSt === 'Validado' || rawSt === 'Enviado') st = 'Validado'
-    else if (rawSt === 'Rechazado') st = 'Rechazado'
-    else if (rawSt === 'Pendiente') st = 'Pendiente'
-    else if (row.fecha_subsanacion) st = 'Validado'
+    const st = normalizarEstadoObservacion(row.estado_covepa, Boolean(row.fecha_subsanacion))
 
-    if (st === 'Descartado') {
-      r.descartadas++
-    } else if (st === 'Crítico') {
-      r.criticas++
-    } else if (st === 'Pre-validado') {
-      r.prevalidadas++
+    if (st === 'Pendiente') {
+      r.pendientes++
     } else if (st === 'Solicitando Revisión') {
       r.solicitando++
+    } else if (st === 'En Revisión') {
+      r.enRevision++
     } else if (st === 'Documentación') {
       r.documentacion++
-    } else if (st === 'En Revision') {
-      r.enRevision++
+    } else if (st === 'Pre-validado') {
+      r.prevalidadas++
     } else if (st === 'Validado') {
       r.subsanadas++
       r.validadas++
     } else if (st === 'Rechazado') {
       r.rechazadas++
+    } else if (st === 'Crítico') {
+      r.criticas++
+    } else if (st === 'Descartado') {
+      r.descartadas++
     } else {
       r.pendientes++
     }

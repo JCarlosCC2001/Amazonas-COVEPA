@@ -222,7 +222,7 @@ export async function fetchObservaciones({
 } = {}) {
   let query = supabase
     .from('observaciones')
-    .select('id_obs,hito,id_sitio,protocolo,subsistema,detalle,item,sub_item,estado_gilat,estado_covepa,estado_pronatel,comentario_covepa,fecha_subsanacion,revisor,justificacion_demora,fecha_registro_demora,tiempo_ejecucion_real,tiempo_ejecucion_demora,tecnico_ejecutor', { count: 'exact' })
+    .select('id_obs,hito,id_sitio,protocolo,subsistema,detalle,item,sub_item,estado_gilat,estado_covepa,estado_pronatel,ultimo_comentario_pronatel,comentario_covepa,fecha_subsanacion,revisor,justificacion_demora,fecha_registro_demora,tiempo_ejecucion_real,tiempo_ejecucion_demora,tecnico_ejecutor', { count: 'exact' })
 
   query = applyQueryFilters(query, { search, protocolo, estadoCovepa, idSitio, idSitios, searchSitios, searchTecnicos, filtroDemora, proyecto })
 
@@ -256,7 +256,7 @@ export async function fetchObservaciones({
   query = query.range(from, to)
 
   let { data, count, error } = await query
-  if (error && (error.code === 'PGRST204' || error.message?.includes('tiempo_ejecucion') || error.message?.includes('tecnico_ejecutor'))) {
+  if (error && (error.code === 'PGRST204' || error.message?.includes('tiempo_ejecucion') || error.message?.includes('tecnico_ejecutor') || error.message?.includes('ultimo_comentario_pronatel'))) {
     // Fallback sin columnas nuevas si aún no se ejecutó la migración SQL
     let fallbackQuery = supabase
       .from('observaciones')
@@ -488,9 +488,18 @@ export async function updateObservacionCovepa(idObs, { estado_covepa, fecha_subs
 // 5. Exporta a CSV todas las observaciones del filtro actual
 // ────────────────────────────────────────────────────────────
 export async function exportObservacionesCSV(filters = {}) {
-  const selectCols = 'id_obs,hito,id_sitio,protocolo,subsistema,detalle,item,sub_item,comentario_inicial,comentario_complementario,comentario_final,acuerdo_subsanacion,estado_gilat,estado_covepa,estado_pronatel,comentario_pronatel,comentario_covepa,fecha_subsanacion,revisor,justificacion_demora,tiempo_ejecucion_real,tiempo_ejecucion_demora,tecnico_ejecutor'
-  const allRows = await fetchAllRowsInBatches('observaciones', selectCols, filters)
-  return allRows.sort((a, b) => (a.id_obs || '').localeCompare(b.id_obs || ''))
+  const selectCols = 'id_obs,hito,id_sitio,protocolo,subsistema,detalle,item,sub_item,comentario_inicial,comentario_complementario,comentario_final,acuerdo_subsanacion,estado_gilat,estado_covepa,estado_pronatel,comentario_pronatel,ultimo_comentario_pronatel,comentario_covepa,fecha_subsanacion,revisor,justificacion_demora,tiempo_ejecucion_real,tiempo_ejecucion_demora,tecnico_ejecutor'
+  try {
+    const allRows = await fetchAllRowsInBatches('observaciones', selectCols, filters)
+    return allRows.sort((a, b) => (a.id_obs || '').localeCompare(b.id_obs || ''))
+  } catch (err) {
+    if (err.message?.includes('ultimo_comentario_pronatel')) {
+      const fallbackCols = 'id_obs,hito,id_sitio,protocolo,subsistema,detalle,item,sub_item,comentario_inicial,comentario_complementario,comentario_final,acuerdo_subsanacion,estado_gilat,estado_covepa,estado_pronatel,comentario_pronatel,comentario_covepa,fecha_subsanacion,revisor,justificacion_demora,tiempo_ejecucion_real,tiempo_ejecucion_demora,tecnico_ejecutor'
+      const allRows = await fetchAllRowsInBatches('observaciones', fallbackCols, filters)
+      return allRows.sort((a, b) => (a.id_obs || '').localeCompare(b.id_obs || ''))
+    }
+    throw err
+  }
 }
 
 // ────────────────────────────────────────────────────────────
@@ -763,14 +772,14 @@ export async function fetchObservacionesRelacionadas(obs) {
  */
 export async function fetchObservacionDetalleCompleto(idObs, idSitio = null) {
   if (!idObs) throw new Error('Se requiere idObs para consultar la observación.')
-  const selectFull = 'id_obs,hito,id_sitio,protocolo,subsistema,detalle,item,sub_item,comentario_inicial,comentario_complementario,comentario_final,acuerdo_subsanacion,estado_gilat,estado_covepa,estado_pronatel,comentario_pronatel,comentario_covepa,fecha_subsanacion,revisor,justificacion_demora,fecha_registro_demora,tiempo_ejecucion_real,tiempo_ejecucion_demora,tecnico_ejecutor'
+  const selectFull = 'id_obs,hito,id_sitio,protocolo,subsistema,detalle,item,sub_item,comentario_inicial,comentario_complementario,comentario_final,acuerdo_subsanacion,estado_gilat,estado_covepa,estado_pronatel,comentario_pronatel,ultimo_comentario_pronatel,comentario_covepa,fecha_subsanacion,revisor,justificacion_demora,fecha_registro_demora,tiempo_ejecucion_real,tiempo_ejecucion_demora,tecnico_ejecutor'
   const selectBase = 'id_obs,hito,id_sitio,protocolo,subsistema,detalle,item,sub_item,comentario_inicial,comentario_complementario,comentario_final,acuerdo_subsanacion,estado_gilat,estado_covepa,estado_pronatel,comentario_pronatel,comentario_covepa,fecha_subsanacion,revisor,justificacion_demora'
 
   let q = supabase.from('observaciones').select(selectFull).eq('id_obs', idObs)
   if (idSitio) q = q.eq('id_sitio', idSitio)
 
   let { data, error } = await q.maybeSingle()
-  if (error && (error.code === 'PGRST204' || error.message?.includes('tiempo_ejecucion') || error.message?.includes('tecnico_ejecutor'))) {
+  if (error && (error.code === 'PGRST204' || error.message?.includes('tiempo_ejecucion') || error.message?.includes('tecnico_ejecutor') || error.message?.includes('ultimo_comentario_pronatel'))) {
     let qFallback = supabase.from('observaciones').select(selectBase).eq('id_obs', idObs)
     if (idSitio) qFallback = qFallback.eq('id_sitio', idSitio)
     const res = await qFallback.maybeSingle()

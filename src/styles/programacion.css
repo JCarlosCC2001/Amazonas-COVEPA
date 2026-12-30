@@ -5058,6 +5058,17 @@
   color: #7e22ce;
 }
 
+/* Cuadro destacado para el nuevo Último Comentario de PRONATEL */
+.obs-content-box.box-ultimo-pronatel {
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  border-left: 4px solid #e11d48;
+}
+
+.obs-content-box.box-ultimo-pronatel .box-label {
+  color: #be123c;
+}
+
 .obs-content-box.box-complementario {
   border-left: 3.5px solid #64748b;
 }

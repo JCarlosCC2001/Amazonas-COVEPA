@@ -419,42 +419,9 @@ export function construirFichaTecnicaEstructurada(obs, sitioInfo = {}) {
   const cf = esTextoSignificativo(obs.comentario_final) ? limpiarComentarioTexto(obs.comentario_final) : ''
   const ac = esTextoSignificativo(obs.acuerdo_subsanacion) ? limpiarComentarioTexto(obs.acuerdo_subsanacion) : ''
   const cp = esTextoSignificativo(obs.comentario_pronatel) ? limpiarComentarioTexto(obs.comentario_pronatel) : ''
+  const ucp = esTextoSignificativo(obs.ultimo_comentario_pronatel) ? limpiarComentarioTexto(obs.ultimo_comentario_pronatel) : ''
 
-  // 1. Detalle (si tiene info en observaciones y no repite exactamente el texto ya mostrado en Sub-ítem o Comentario Inicial)
-  if (det && (!ini || normalizarParaComparar(det) !== normalizarParaComparar(ini))) {
-    pushComentarioUnico('detalle', 'Detalle:', det, 'box-detalle')
-  }
-
-  // 2. Comentario Inicial
-  if (ini) {
-    pushComentarioUnico('comentario_inicial', 'Comentario Inicial:', ini, 'box-inicial')
-  }
-
-  // 3. Comentario Complementario (solo si no duplica Inicial, Final o PRONATEL)
-  if (
-    cc &&
-    !textoContenidoEn(cc, ini) &&
-    !textoContenidoEn(cc, cf) &&
-    !textoContenidoEn(cc, cp)
-  ) {
-    pushComentarioUnico('comentario_complementario', 'Comentario Complementario:', cc, 'box-complementario')
-  }
-
-  // Evaluar duplicidad entre Comentario Final y Comentario PRONATEL respetando la posición de Acuerdo de Subsanación
-  const finalIgualPronatel = Boolean(cf && cp && normalizarParaComparar(cf) === normalizarParaComparar(cp))
-  const finalContenidoEnPronatel = Boolean(cf && cp && !finalIgualPronatel && textoContenidoEn(cf, cp))
-  const pronatelContenidoEnFinal = Boolean(cf && cp && !finalIgualPronatel && textoContenidoEn(cp, cf))
-
-  // 4. Comentario Final
-  if (cf) {
-    if (finalIgualPronatel || pronatelContenidoEnFinal) {
-      pushComentarioUnico('comentario_final', 'Comentario Final / PRONATEL:', cf, 'box-final')
-    } else if (!finalContenidoEnPronatel) {
-      pushComentarioUnico('comentario_final', 'Comentario Final:', cf, 'box-final')
-    }
-  }
-
-  // 5. Acuerdo de Subsanación (siempre se muestra cuando tiene info en observaciones)
+  // 1. Acuerdo de Subsanación (siempre arriba cuando tiene info en observaciones)
   if (ac) {
     bloquesComentarios.push({
       key: 'acuerdo_subsanacion',
@@ -464,10 +431,54 @@ export function construirFichaTecnicaEstructurada(obs, sitioInfo = {}) {
     })
   }
 
+  // 2. Detalle (si tiene info en observaciones y no repite exactamente el texto ya mostrado en Sub-ítem o Comentario Inicial)
+  if (det && (!ini || normalizarParaComparar(det) !== normalizarParaComparar(ini))) {
+    pushComentarioUnico('detalle', 'Detalle:', det, 'box-detalle')
+  }
+
+  // 3. Comentario Inicial
+  if (ini) {
+    pushComentarioUnico('comentario_inicial', 'Comentario Inicial:', ini, 'box-inicial')
+  }
+
+  // 4. Comentario Complementario (solo si no duplica Inicial, Final o PRONATEL)
+  if (
+    cc &&
+    !textoContenidoEn(cc, ini) &&
+    !textoContenidoEn(cc, cf) &&
+    !textoContenidoEn(cc, cp)
+  ) {
+    pushComentarioUnico('comentario_complementario', 'Comentario Complementario:', cc, 'box-complementario')
+  }
+
+  // Evaluar duplicidad entre Comentario Final y Comentario PRONATEL
+  const finalIgualPronatel = Boolean(cf && cp && normalizarParaComparar(cf) === normalizarParaComparar(cp))
+  const finalContenidoEnPronatel = Boolean(cf && cp && !finalIgualPronatel && textoContenidoEn(cf, cp))
+  const pronatelContenidoEnFinal = Boolean(cf && cp && !finalIgualPronatel && textoContenidoEn(cp, cf))
+
+  // 5. Comentario Final
+  if (cf) {
+    if (finalIgualPronatel || pronatelContenidoEnFinal) {
+      pushComentarioUnico('comentario_final', 'Comentario Final / PRONATEL:', cf, 'box-final')
+    } else if (!finalContenidoEnPronatel) {
+      pushComentarioUnico('comentario_final', 'Comentario Final:', cf, 'box-final')
+    }
+  }
+
   // 6. Comentario PRONATEL
   if (cp && !finalIgualPronatel && !pronatelContenidoEnFinal) {
     const labelPronatel = finalContenidoEnPronatel ? 'Comentario Final / PRONATEL:' : 'Comentario PRONATEL:'
     pushComentarioUnico('comentario_pronatel', labelPronatel, cp, 'box-pronatel')
+  }
+
+  // 7. Último Comentario de PRONATEL (siempre al final y remarcado con color propio)
+  if (ucp) {
+    bloquesComentarios.push({
+      key: 'ultimo_comentario_pronatel',
+      label: 'Último Comentario de PRONATEL (Nuevo):',
+      text: ucp,
+      boxClass: 'box-ultimo-pronatel'
+    })
   }
 
   return {

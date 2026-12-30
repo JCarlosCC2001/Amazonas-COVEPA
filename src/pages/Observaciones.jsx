@@ -799,7 +799,7 @@ export default function Observaciones() {
       const cols = [
         'id_obs', 'cuadrilla', 'tecnico_asignado', 'id_sitio', 'localidad', 'zona', 'hito', 'protocolo', 'subsistema', 'detalle', 'item', 'sub_item',
         'comentario_inicial', 'comentario_complementario', 'comentario_final',
-        'acuerdo_subsanacion', 'estado_gilat', 'estado_pronatel', 'comentario_pronatel', 'estado_covepa', 'fecha_subsanacion', 'revisor', 'comentario_covepa', 'justificacion_demora'
+        'acuerdo_subsanacion', 'estado_gilat', 'estado_pronatel', 'comentario_pronatel', 'ultimo_comentario_pronatel', 'estado_covepa', 'fecha_subsanacion', 'revisor', 'comentario_covepa', 'justificacion_demora'
       ]
       const header = cols.join(',')
       const rows = data.map(r => cols.map(c => {
@@ -1009,6 +1009,40 @@ export default function Observaciones() {
             <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {revisorNombre}
             </span>
+          </span>
+        ) : (
+          <span className="t-meta" style={{ color: 'var(--text-muted)' }}>—</span>
+        )
+      }
+    },
+    {
+      key: 'ultimo_comentario_pronatel',
+      label: (
+        <>
+          <span className="col-header-full">Último Comentario Pronatel</span>
+          <span className="col-header-short">Últ. Pronatel</span>
+        </>
+      ),
+      title: 'Último Comentario de Pronatel',
+      className: 'col-obs-pronatel',
+      align: 'left',
+      sortable: false,
+      render: (o) => {
+        const txt = (o.ultimo_comentario_pronatel || '').trim()
+        return txt ? (
+          <span
+            className="t-meta"
+            title={txt}
+            style={{
+              display: 'block',
+              maxWidth: '240px',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+              color: 'var(--text-secondary)'
+            }}
+          >
+            {txt}
           </span>
         ) : (
           <span className="t-meta" style={{ color: 'var(--text-muted)' }}>—</span>

@@ -8,9 +8,6 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import {
-  exportProgramacionDiariaExcel,
-  buildProgramacionDiariaData,
-  exportObservacionesGrupoExcel,
   exportTodasObservacionesExcel
 } from '../services/exportService'
 import {
@@ -46,22 +43,9 @@ import TablaExcelDetalle from '../components/informes/TablaExcelDetalle'
 import ModalVistaPreviaCorreo from '../components/informes/ModalVistaPreviaCorreo'
 import ModalSelectorPersonal from '../components/informes/ModalSelectorPersonal'
 import ModalHistorialEnvios from '../components/informes/ModalHistorialEnvios'
-import ReporteExcelOnlinePanel from '../components/reportes/ReporteExcelOnlinePanel'
-
-// Catálogo de Cuadrillas Operativas
-const CUADRILLAS_CATALOGO = [
-  { id: 'cuadrilla-1', code: 'CUADRILLA 1', title: 'Cuadrilla 1', baseCM: 'PEDRO RUIZ', sitios: 29, zonas: 'ZONA 2 y ZONA 7' },
-  { id: 'cuadrilla-2', code: 'CUADRILLA 2', title: 'Cuadrilla 2', baseCM: 'PEDRO RUIZ', sitios: 29, zonas: 'ZONA 2 y ZONA 7' },
-  { id: 'cuadrilla-3', code: 'CUADRILLA 3', title: 'Cuadrilla 3', baseCM: 'BAGUA GRANDE', sitios: 22, zonas: 'ZONA 7' },
-  { id: 'cuadrilla-4', code: 'CUADRILLA 4', title: 'Cuadrilla 4', baseCM: 'BAGUA GRANDE', sitios: 22, zonas: 'ZONA 7' },
-  { id: 'cuadrilla-5', code: 'CUADRILLA 5', title: 'Cuadrilla 5', baseCM: 'BAGUA GRANDE', sitios: 39, zonas: 'ZONA 7' },
-  { id: 'cuadrilla-6', code: 'CUADRILLA 6', title: 'Cuadrilla 6', baseCM: 'BAGUA GRANDE', sitios: 15, zonas: 'ZONA 7' },
-  { id: 'cuadrilla-7', code: 'CUADRILLA 7', title: 'Cuadrilla 7 (Ampliación)', baseCM: 'AMAZONAS', sitios: 27, zonas: 'ZONA 2 y ZONA 7' }
-]
 
 export default function KMZ() {
-  const { user, isAdmin, isSupervisor } = useAuth()
-  const puedeVerTecnico = Boolean(isAdmin || isSupervisor)
+  const { user } = useAuth()
 
   // Reporte activo en catálogo
   // 'diario-gilat' | 'diario-interno' | 'semanal' | 'programacion' | 'general' | 'cuadrillas'
@@ -109,15 +93,6 @@ export default function KMZ() {
   const [datosSemanal, setDatosSemanal] = useState(null)
   const [loadingSemanal, setLoadingSemanal] = useState(false)
 
-  // Programación
-  const [fechaProg, setFechaProg] = useState(() => getPeruDateStr())
-  const [mostrarTecnico, setMostrarTecnico] = useState(true)
-  const [progPreviewData, setProgPreviewData] = useState(null)
-  const [loadingProg, setLoadingProg] = useState(false)
-
-  // Cuadrilla
-  const [selectedCuadrilla, setSelectedCuadrilla] = useState(CUADRILLAS_CATALOGO[0])
-
   // ========================================================
   // 3. PERSONAL Y MODALES AUXILIARES
   // ========================================================
@@ -139,13 +114,6 @@ export default function KMZ() {
   const [historialEnvios, setHistorialEnvios] = useState([])
   const [loadingHistorial, setLoadingHistorial] = useState(false)
   const [despachando, setDespachando] = useState(false)
-
-  // Si el usuario no es admin/supervisor, forzar mostrarTecnico a false
-  useEffect(() => {
-    if (!puedeVerTecnico) {
-      setMostrarTecnico(false)
-    }
-  }, [puedeVerTecnico])
 
   // Carga inicial de configuraciones y personal
   useEffect(() => {
@@ -226,20 +194,6 @@ export default function KMZ() {
     }
   }, [])
 
-  // Cargar datos de Programación
-  const loadProgData = useCallback(async (targetDate, conTec) => {
-    setLoadingProg(true)
-    try {
-      const data = await buildProgramacionDiariaData({ fechaStr: targetDate, conTecnico: conTec })
-      setProgPreviewData(data)
-    } catch (err) {
-      console.warn('Error cargando preview programación:', err)
-      setProgPreviewData(null)
-    } finally {
-      setLoadingProg(false)
-    }
-  }, [])
-
   // Cargas condicionales según el reporte seleccionado
   useEffect(() => {
     if (activeReport === 'diario-gilat' && !datosDiario) {
@@ -250,10 +204,8 @@ export default function KMZ() {
       loadInternoData(fechaReporteInterno)
     } else if (activeReport === 'semanal' && !datosSemanal) {
       loadSemanalData()
-    } else if (activeReport === 'programacion') {
-      loadProgData(fechaProg, mostrarTecnico)
     }
-  }, [activeReport, fechaReporteDiario, fechaReporteDiarioAmpliacion, fechaReporteInterno, fechaProg, mostrarTecnico, datosDiario, datosDiarioAmpliacion, datosInterno, datosSemanal, loadDiarioData, loadDiarioAmpliacionData, loadInternoData, loadSemanalData, loadProgData])
+  }, [activeReport, fechaReporteDiario, fechaReporteDiarioAmpliacion, fechaReporteInterno, datosDiario, datosDiarioAmpliacion, datosInterno, datosSemanal, loadDiarioData, loadDiarioAmpliacionData, loadInternoData, loadSemanalData])
 
   // ========================================================
   // GUARDAR CONFIGURACIÓN DE CORREO
@@ -479,35 +431,11 @@ export default function KMZ() {
     }
   }
 
-  const handleDownloadProgramacion = async () => {
-    setDownloadingReport('programacion')
-    try {
-      await exportProgramacionDiariaExcel({ fechaStr: fechaProg, conTecnico: mostrarTecnico })
-      showFeedback(`Programación Diaria (${fechaProg}) descargada`)
-    } catch (err) {
-      alert(`Error al generar Excel: ${err.message}`)
-    } finally {
-      setDownloadingReport(null)
-    }
-  }
-
   const handleDownloadGeneral = async () => {
     setDownloadingReport('general')
     try {
       await exportTodasObservacionesExcel()
       showFeedback('Consolidado general de 4,116 observaciones descargado')
-    } catch (err) {
-      alert(`Error al generar Excel: ${err.message}`)
-    } finally {
-      setDownloadingReport(null)
-    }
-  }
-
-  const handleDownloadCuadrilla = async (cuad) => {
-    setDownloadingReport(`cuadrilla-${cuad.code}`)
-    try {
-      await exportObservacionesGrupoExcel(cuad.code, cuad.title)
-      showFeedback(`Excel de ${cuad.title} descargado con éxito`)
     } catch (err) {
       alert(`Error al generar Excel: ${err.message}`)
     } finally {
@@ -556,36 +484,12 @@ export default function KMZ() {
       description: 'Resumen consolidado Lunes a Domingo con métricas de productividad y cumplimiento de Hito 1.'
     },
     {
-      id: 'programacion',
-      title: 'Programación y Rutas Diarias',
-      badge: 'Diario / Operativo',
-      badgeColor: '#0ea5e9',
-      icon: CalendarDays,
-      description: 'Asignación de cuadrillas, CM, códigos de sitio, localidad y notas de ruta en campo.'
-    },
-    {
       id: 'general',
       title: 'Consolidado General de Observaciones',
       badge: '4,116 Observaciones',
       badgeColor: '#6366f1',
       icon: Layers3,
       description: 'Base de datos completa con localidad contigua al sitio, acuerdos y filtros automáticos.'
-    },
-    {
-      id: 'cuadrillas',
-      title: 'Reportes por Cuadrilla Operativa',
-      badge: '6 Cuadrillas',
-      badgeColor: '#f59e0b',
-      icon: Users,
-      description: 'Observaciones filtradas individualmente por Cuadrilla (Pedro Ruiz y Bagua Grande).'
-    },
-    {
-      id: 'excel-online',
-      title: 'Reporte Excel en Línea',
-      badge: 'Manual / Google Sheets',
-      badgeColor: '#16a34a',
-      icon: FileSpreadsheet,
-      description: 'Sincronización y actualización manual de Cuadrilla, Técnico, Estado, Fecha y Revisor en Google Sheets.'
     }
   ], [configDiario, configDiarioAmpliacion, configInterno, configSemanal])
 
@@ -804,34 +708,6 @@ export default function KMZ() {
       estado: r.estado || 'Validado'
     }))
   }, [datosSemanal])
-
-  // 4. Columnas y Filas: Programación
-  const columnsProg = useMemo(() => {
-    const base = [
-      { key: 'cuadrilla', title: 'Cuadrilla' },
-      { key: 'baseCM', title: 'Base CM' },
-      { key: 'codigo_lugar', title: 'Código de Sitio' },
-      { key: 'localidad', title: 'Localidad' }
-    ]
-    if (mostrarTecnico && puedeVerTecnico) {
-      base.push({ key: 'tecnico', title: 'Técnico Responsable' })
-    }
-    base.push({ key: 'notas', title: 'Notas de Ruta', maxWidth: '300px' })
-    return base
-  }, [mostrarTecnico, puedeVerTecnico])
-
-  const rowsProg = useMemo(() => {
-    if (!progPreviewData?.rows) return []
-    return progPreviewData.rows.map((r, i) => ({
-      id: `prog-${i}`,
-      cuadrilla: r.cuadrilla || '',
-      baseCM: r.baseCM || '',
-      codigo_lugar: r.codigo_lugar || r.id_sitio || '',
-      localidad: r.localidad || getLocalidadBySiteId(r.codigo_lugar || r.id_sitio) || '',
-      tecnico: r.tecnico || '-',
-      notas: r.notas || '-'
-    }))
-  }, [progPreviewData])
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', paddingBottom: '3rem' }}>
@@ -1589,95 +1465,6 @@ export default function KMZ() {
           )}
 
           {/* ======================================================== */}
-          {/* CASO 4: PROGRAMACIÓN Y RUTAS DIARIAS                     */}
-          {/* ======================================================== */}
-          {activeReport === 'programacion' && (
-            vistaCara === 'frente' ? (
-              <div style={{ background: '#ffffff', border: '1px solid #d8e5f1', borderRadius: '12px', padding: '1.25rem', boxShadow: 'var(--shadow-sm)', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
-                  <div>
-                    <h4 className="t-name" style={{ margin: 0, color: '#003060' }}>
-                      Configuración de Programación Diaria
-                    </h4>
-                    <span className="t-meta" style={{ color: '#64748b' }}>
-                      Generación bajo demanda con localidad contigua al sitio y notas de ruta
-                    </span>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleDownloadProgramacion}
-                    disabled={downloadingReport === 'programacion'}
-                    className="btn btn-primary"
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-                  >
-                    <Download size={15} />
-                    <span>Descargar Archivo Excel (.xlsx)</span>
-                  </button>
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', background: '#f8fafc', padding: '1rem', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                    <label className="t-badge" style={{ color: '#003060' }}>Fecha de Programación:</label>
-                    <input
-                      type="date"
-                      value={fechaProg}
-                      onChange={e => setFechaProg(e.target.value)}
-                      className="t-body"
-                      style={{ padding: '0.45rem 0.75rem', border: '1px solid #cbd5e1', borderRadius: '6px' }}
-                    />
-                  </div>
-
-                  {puedeVerTecnico && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                      <label className="t-badge" style={{ color: '#003060' }}>Columna Técnico Responsable:</label>
-                      <button
-                        type="button"
-                        onClick={() => setMostrarTecnico(!mostrarTecnico)}
-                        className="t-badge"
-                        style={{
-                          padding: '0.5rem 0.85rem',
-                          borderRadius: '6px',
-                          border: `1px solid ${mostrarTecnico ? '#86efac' : '#cbd5e1'}`,
-                          background: mostrarTecnico ? '#f0fdf4' : '#ffffff',
-                          color: mostrarTecnico ? '#15803d' : '#64748b',
-                          cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '6px'
-                        }}
-                      >
-                        <Check size={14} />
-                        <span>{mostrarTecnico ? 'Incluir Columna Técnico' : 'Omitir Columna Técnico'}</span>
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                {progPreviewData && (
-                  <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '8px', padding: '0.85rem', display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
-                    <span className="t-meta" style={{ color: '#1d4ed8' }}>
-                      Sitios Programados: <strong>{progPreviewData.totalSitios || 0}</strong>
-                    </span>
-                    <span className="t-meta" style={{ color: '#1d4ed8' }}>
-                      Cuadrillas Activas: <strong>{progPreviewData.totalCuadrillas || 0}</strong>
-                    </span>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <TablaExcelDetalle
-                columns={columnsProg}
-                data={rowsProg}
-                fileName={`Programacion_Diaria_${fechaProg}.xlsx`}
-                onDownload={handleDownloadProgramacion}
-                downloading={downloadingReport === 'programacion'}
-                sheetNotice="Previsualización de rutas diarias con localidad contigua al código de sitio."
-              />
-            )
-          )}
-
-          {/* ======================================================== */}
           {/* CASO 5: CONSOLIDADO GENERAL (4,116 OBS)                  */}
           {/* ======================================================== */}
           {activeReport === 'general' && (
@@ -1732,75 +1519,6 @@ export default function KMZ() {
                 </button>
               </div>
             )
-          )}
-
-          {/* ======================================================== */}
-          {/* CASO 6: REPORTES POR CUADRILLA OPERATIVA                 */}
-          {/* ======================================================== */}
-          {activeReport === 'cuadrillas' && (
-            <div style={{ background: '#ffffff', border: '1px solid #d8e5f1', borderRadius: '12px', padding: '1.25rem', boxShadow: 'var(--shadow-sm)', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
-                <div>
-                  <h4 className="t-name" style={{ margin: 0, color: '#003060' }}>
-                    Reportes por Cuadrilla Operativa
-                  </h4>
-                  <span className="t-meta" style={{ color: '#64748b' }}>
-                    Observaciones asignadas individualmente por cuadrilla
-                  </span>
-                </div>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '0.75rem' }}>
-                {CUADRILLAS_CATALOGO.map(cuad => {
-                  const isDownloading = downloadingReport === `cuadrilla-${cuad.code}`
-                  return (
-                    <div
-                      key={cuad.id}
-                      style={{
-                        background: '#f8fafc',
-                        border: '1px solid #cbd5e1',
-                        borderRadius: '8px',
-                        padding: '1rem',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        justifyContent: 'space-between',
-                        gap: '0.75rem'
-                      }}
-                    >
-                      <div>
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                          <span className="t-name" style={{ color: '#003060' }}>{cuad.title}</span>
-                          <span className="t-badge" style={{ background: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe' }}>
-                            {cuad.baseCM}
-                          </span>
-                        </div>
-                        <span className="t-meta" style={{ color: '#64748b', display: 'block', marginTop: '4px' }}>
-                          {cuad.sitios} sitios asignados · {cuad.zonas}
-                        </span>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => handleDownloadCuadrilla(cuad)}
-                        disabled={isDownloading}
-                        className="btn btn-secondary"
-                        style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
-                      >
-                        {isDownloading ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
-                        <span>{isDownloading ? 'Generando...' : `Descargar Excel ${cuad.title}`}</span>
-                      </button>
-                    </div>
-                  )
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* ======================================================== */}
-          {/* CASO 7: REPORTE EXCEL EN LÍNEA (GOOGLE SHEETS)           */}
-          {/* ======================================================== */}
-          {activeReport === 'excel-online' && (
-            <ReporteExcelOnlinePanel />
           )}
 
         </div>

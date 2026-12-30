@@ -94,6 +94,7 @@ export function mapExternalPerson(p, localMetaMap = {}, profileMap = {}, profile
     origen: ciudadOrigen,
     // Metadato de cuadrilla operativa
     cuadrilla: localMeta.cuadrilla || p.cuadrilla || null,
+    cuadrilla_proyecto: localMeta.proyecto || p.cuadrilla_proyecto || null,
     // Cuenta y rol en esta base de datos (COVEPA)
     cuenta_usuario: profile ? {
       id: profile.id,
@@ -152,7 +153,7 @@ const CUADRILLAS_STORAGE_KEY = 'covepa_cuadrillas_config'
 export function getLocalCuadrillasMap() {
   const base = {}
   Object.entries(DEFAULT_CUADRILLAS_CONFIG).forEach(([cName, cfg]) => {
-    base[cName] = { idTecnico: cfg.idTecnico, idTecnico1: cfg.idTecnico, idTecnico2: cfg.idTecnico2 }
+    base[cName] = { idTecnico: cfg.idTecnico, idTecnico1: cfg.idTecnico, idTecnico2: cfg.idTecnico2, proyecto: 'Amazonas Original' }
   })
   if (typeof window === 'undefined') return base
   try {
@@ -195,8 +196,7 @@ export async function fetchPersonal(forceRefresh = false) {
         .then(res => res, err => ({ data: null, error: err })),
       supabase
         .from('personal_cuadrillas')
-        .select('id_personal, cuadrilla, cargo, activo')
-        .eq('activo', true)
+        .select('*')
         .then(res => res, err => ({ data: null, error: err }))
     ])
 
@@ -228,18 +228,20 @@ export async function fetchPersonal(forceRefresh = false) {
     if (!cuadrillasRes?.error && cuadrillasRes?.data && cuadrillasRes.data.length > 0) {
       hasDbCuadrillas = true
       cuadrillasRes.data.forEach(row => {
-        if (row.id_personal) {
-          memberCuadrillaMap[row.id_personal] = { cuadrilla: row.cuadrilla, cargo: row.cargo }
+        if (row.id_personal && row.activo !== false && row.cuadrilla && row.cuadrilla !== 'SIN CUADRILLA') {
+          memberCuadrillaMap[row.id_personal] = { cuadrilla: row.cuadrilla, cargo: row.cargo, proyecto: row.proyecto || null }
         }
       })
     }
 
-    // Si aún no se ha ejecutado el script en la BD local, usar la configuración base
+    // Si aún no hay registros en la BD local, usar la configuración base
     if (!hasDbCuadrillas) {
       const cuadrillasMap = getLocalCuadrillasMap()
       Object.entries(cuadrillasMap).forEach(([cuadrillaName, members]) => {
-        if (members.idTecnico) memberCuadrillaMap[members.idTecnico] = { cuadrilla: cuadrillaName }
-        if (members.idConductor) memberCuadrillaMap[members.idConductor] = { cuadrilla: cuadrillaName }
+        const t1 = members.idTecnico1 || members.idTecnico
+        const t2 = members.idTecnico2 || members.idConductor
+        if (t1) memberCuadrillaMap[t1] = { cuadrilla: cuadrillaName }
+        if (t2) memberCuadrillaMap[t2] = { cuadrilla: cuadrillaName }
       })
     }
 
@@ -559,25 +561,52 @@ export async function updateCuadrillaAssignments(cuadrillaName, assignments = {}
   const cName = cuadrillaName.trim().toUpperCase()
   const tec1 = assignments.idTecnico1 || assignments.idTecnico || null
   const tec2 = assignments.idTecnico2 || assignments.idConductor || null
+  const proyecto = assignments.proyecto || 'Amazonas Original'
 
   // 1. Guardar en localStorage para disponibilidad inmediata y fallback
   const map = getLocalCuadrillasMap()
-  map[cName] = { idTecnico: tec1, idTecnico1: tec1, idTecnico2: tec2 }
+  map[cName] = { idTecnico: tec1, idTecnico1: tec1, idTecnico2: tec2, proyecto }
   saveLocalCuadrillasMap(map)
+
+  const upsertCuadrillaRow = async (idPersonal, cargo) => {
+    const baseRow = {
+      id_personal: idPersonal,
+      cargo: cargo || 'TÉCNICO',
+      cuadrilla: cName,
+      activo: true,
+      updated_at: new Date().toISOString()
+    }
+    const { error: errWithProj } = await supabase
+      .from('personal_cuadrillas')
+      .upsert({ ...baseRow, proyecto }, { onConflict: 'id_personal' })
+    if (errWithProj) {
+      const msg = String(errWithProj.message || '')
+      if (errWithProj.code === 'PGRST204' || errWithProj.code === '42703' || msg.includes('proyecto')) {
+        const { error: fallbackErr } = await supabase
+          .from('personal_cuadrillas')
+          .upsert(baseRow, { onConflict: 'id_personal' })
+        if (fallbackErr) throw new Error(fallbackErr.message)
+      } else {
+        throw new Error(errWithProj.message)
+      }
+    }
+  }
 
   // 2. Persistir en la base de datos Supabase (tabla oficial 'personal_cuadrillas')
   try {
     // A. Desasignar a miembros previos de esta cuadrilla que ya no formen parte de ella
-    const { data: previousRows } = await supabase
+    const { data: previousRows, error: prevErr } = await supabase
       .from('personal_cuadrillas')
       .select('id, id_personal')
       .eq('cuadrilla', cName)
 
-    const keepIds = [tec1, tec2].filter(Boolean)
+    if (prevErr) throw new Error(prevErr.message)
+
+    const keepIds = Array.from(new Set([tec1, tec2].filter(Boolean)))
     if (previousRows && previousRows.length > 0) {
       const toRemove = previousRows.filter(r => !keepIds.includes(r.id_personal))
       for (const r of toRemove) {
-        await supabase
+        const { error: remErr } = await supabase
           .from('personal_cuadrillas')
           .update({
             cuadrilla: 'SIN CUADRILLA',
@@ -585,35 +614,20 @@ export async function updateCuadrillaAssignments(cuadrillaName, assignments = {}
             updated_at: new Date().toISOString()
           })
           .eq('id', r.id)
+        if (remErr) throw new Error(remErr.message)
       }
     }
 
     // B. Asignar al Técnico 1 (relación por id_personal con la tabla externa)
     if (tec1) {
       const p1 = (allStaff || []).find(p => p.id === tec1 || p.id_personal === tec1)
-      await supabase
-        .from('personal_cuadrillas')
-        .upsert({
-          id_personal: tec1,
-          cargo: p1?.cargo || 'TÉCNICO',
-          cuadrilla: cName,
-          activo: true,
-          updated_at: new Date().toISOString()
-        }, { onConflict: 'id_personal' })
+      await upsertCuadrillaRow(tec1, p1?.cargo)
     }
 
-    // C. Asignar al Técnico 2 (relación por id_personal con la tabla externa)
-    if (tec2) {
+    // C. Asignar al Técnico 2 (si es distinto al Técnico 1)
+    if (tec2 && tec2 !== tec1) {
       const p2 = (allStaff || []).find(p => p.id === tec2 || p.id_personal === tec2)
-      await supabase
-        .from('personal_cuadrillas')
-        .upsert({
-          id_personal: tec2,
-          cargo: p2?.cargo || 'TÉCNICO',
-          cuadrilla: cName,
-          activo: true,
-          updated_at: new Date().toISOString()
-        }, { onConflict: 'id_personal' })
+      await upsertCuadrillaRow(tec2, p2?.cargo)
     }
   } catch (err) {
     console.error('Error persistiendo cuadrilla en Supabase personal_cuadrillas:', err)

@@ -17,6 +17,8 @@ import {
   updateCuadrillaAssignments,
   toggleAccesoPersonal,
   assignUserAccount,
+  getLocalCuadrillasMap,
+  saveLocalCuadrillasMap,
   DEFAULT_CUADRILLAS_CONFIG
 } from '../services/personalService'
 import { getInitials, getCargoClass } from '../utils/helpers'
@@ -1031,9 +1033,9 @@ function VistaCuadrillasPredefinidas({ personal = [], onCuadrillasUpdated, canEd
   const allCuadrillas = useMemo(() => {
     const set = new Set(defaultList)
     personal.forEach(p => {
-      if (p.cuadrilla && (!p.empresa || p.empresa.toUpperCase() === 'COVEPA')) {
+      if (p.cuadrilla && (!p.empresa || !p.empresa.toUpperCase().includes('GILAT'))) {
         const cUp = p.cuadrilla.trim().toUpperCase()
-        if (defaultList.includes(cUp)) {
+        if (cUp && cUp !== 'SIN CUADRILLA') {
           set.add(cUp)
         }
       }
@@ -1041,39 +1043,53 @@ function VistaCuadrillasPredefinidas({ personal = [], onCuadrillasUpdated, canEd
     return Array.from(set).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
   }, [personal, defaultList])
 
-  // Estado local para edición de cada cuadrilla: { idTecnico1, idTecnico2 }
+  // Estado local para edición de cada cuadrilla: { idTecnico1, idTecnico2, proyecto }
   const [cuadrillasForm, setCuadrillasForm] = useState({})
   const [savingCuadrilla, setSavingCuadrilla] = useState(null)
   const [savedCuadrilla, setSavedCuadrilla] = useState(null)
   const [newCuadrillaName, setNewCuadrillaName] = useState('')
+  const [newCuadrillaProyecto, setNewCuadrillaProyecto] = useState('Amazonas Original')
   const [showAddForm, setShowAddForm] = useState(false)
-  const [customList, setCustomList] = useState([])
+  const [customList, setCustomList] = useState(() => {
+    try {
+      const raw = localStorage.getItem('covepa_custom_cuadrillas')
+      return raw ? JSON.parse(raw) : []
+    } catch {
+      return []
+    }
+  })
 
   // Sincronizar estado inicial al recibir personal
   useEffect(() => {
     const form = {}
     const fullList = Array.from(new Set([...allCuadrillas, ...customList]))
+    const hayAsignacionesEnBD = personal.some(p => !!p.cuadrilla)
+    const localMap = getLocalCuadrillasMap()
     fullList.forEach(cName => {
       // 1. Buscar técnicos asignados por coincidencia de cuadrilla
       const miembrosCuad = personal.filter(p => matchCuadrillaClean(p.cuadrilla, cName) && !isConductorCargo(p.cargo))
 
       let idTecnico1 = miembrosCuad[0]?.id || ''
       let idTecnico2 = miembrosCuad[1]?.id || ''
+      const proyecto = miembrosCuad.find(m => m.cuadrilla_proyecto)?.cuadrilla_proyecto || localMap[cName]?.proyecto || 'Amazonas Original'
 
-      // Si no están en la BD local, cargar valores predeterminados oficiales
-      const defCfg = DEFAULT_CUADRILLAS_CONFIG[cName]
-      if (!idTecnico1 && defCfg?.idTecnico) {
-        const defTec1 = personal.find(p => p.id === defCfg.idTecnico || p.id_personal === defCfg.idTecnico)
-        if (defTec1) idTecnico1 = defTec1.id
-      }
-      if (!idTecnico2 && defCfg?.idTecnico2) {
-        const defTec2 = personal.find(p => p.id === defCfg.idTecnico2 || p.id_personal === defCfg.idTecnico2)
-        if (defTec2) idTecnico2 = defTec2.id
+      // Solo usar valores predeterminados si todavía no existen asignaciones guardadas en BD
+      if (!hayAsignacionesEnBD) {
+        const defCfg = DEFAULT_CUADRILLAS_CONFIG[cName]
+        if (!idTecnico1 && defCfg?.idTecnico) {
+          const defTec1 = personal.find(p => p.id === defCfg.idTecnico || p.id_personal === defCfg.idTecnico)
+          if (defTec1) idTecnico1 = defTec1.id
+        }
+        if (!idTecnico2 && defCfg?.idTecnico2) {
+          const defTec2 = personal.find(p => p.id === defCfg.idTecnico2 || p.id_personal === defCfg.idTecnico2)
+          if (defTec2) idTecnico2 = defTec2.id
+        }
       }
 
       form[cName] = {
         idTecnico1,
-        idTecnico2
+        idTecnico2,
+        proyecto
       }
     })
     setCuadrillasForm(form)
@@ -1092,8 +1108,8 @@ function VistaCuadrillasPredefinidas({ personal = [], onCuadrillasUpdated, canEd
   const handleSave = async (cName) => {
     setSavingCuadrilla(cName)
     try {
-      const { idTecnico1, idTecnico2 } = cuadrillasForm[cName] || {}
-      await updateCuadrillaAssignments(cName, { idTecnico1, idTecnico2 }, personal)
+      const { idTecnico1, idTecnico2, proyecto } = cuadrillasForm[cName] || {}
+      await updateCuadrillaAssignments(cName, { idTecnico1, idTecnico2, proyecto: proyecto || 'Amazonas Original' }, personal)
       setSavedCuadrilla(cName)
       setTimeout(() => setSavedCuadrilla(null), 2500)
       if (onCuadrillasUpdated) onCuadrillasUpdated()
@@ -1109,8 +1125,17 @@ function VistaCuadrillasPredefinidas({ personal = [], onCuadrillasUpdated, canEd
     const clean = newCuadrillaName.trim().toUpperCase()
     if (!clean) return
     if (!customList.includes(clean) && !allCuadrillas.includes(clean)) {
-      setCustomList(prev => [...prev, clean])
+      const next = [...customList, clean]
+      setCustomList(next)
+      try { localStorage.setItem('covepa_custom_cuadrillas', JSON.stringify(next)) } catch {}
     }
+    const localMap = getLocalCuadrillasMap()
+    localMap[clean] = { ...(localMap[clean] || {}), proyecto: newCuadrillaProyecto }
+    saveLocalCuadrillasMap(localMap)
+    setCuadrillasForm(prev => ({
+      ...prev,
+      [clean]: { ...(prev[clean] || { idTecnico1: '', idTecnico2: '' }), proyecto: newCuadrillaProyecto }
+    }))
     setNewCuadrillaName('')
     setShowAddForm(false)
   }
@@ -1160,6 +1185,22 @@ function VistaCuadrillasPredefinidas({ personal = [], onCuadrillasUpdated, canEd
                 <span className={`cuadrilla-badge-status ${isCompleta ? 'completa' : isParcial ? 'parcial' : 'vacia'}`}>
                   {isCompleta ? '✓ Pareja Completa (2 Téc)' : isParcial ? '1 Técnico' : 'Sin asignar'}
                 </span>
+              </div>
+
+              {/* Selector de Proyecto (Amazonas Original / Amazonas Ampliación) */}
+              <div className="cuadrilla-field-group">
+                <label className="cuadrilla-field-label">
+                  <span>Proyecto Asignado</span>
+                </label>
+                <select
+                  className="cuadrilla-field-select"
+                  value={form.proyecto || 'Amazonas Original'}
+                  disabled={!canEditPersonal}
+                  onChange={e => handleSelect(cName, 'proyecto', e.target.value)}
+                >
+                  <option value="Amazonas Original">Amazonas Original</option>
+                  <option value="Amazonas Ampliación">Amazonas Ampliación</option>
+                </select>
               </div>
 
               {/* Selector de Técnico 1 */}
@@ -1263,16 +1304,25 @@ function VistaCuadrillasPredefinidas({ personal = [], onCuadrillasUpdated, canEd
               + Agregar Otra Cuadrilla
             </button>
           ) : (
-            <form onSubmit={handleCreateCuadrilla} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <form onSubmit={handleCreateCuadrilla} style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
               <input
                 type="text"
-                placeholder="Ej: CUADRILLA 7"
+                placeholder="Ej: CUADRILLA 5"
                 value={newCuadrillaName}
                 onChange={e => setNewCuadrillaName(e.target.value)}
                 className="prog-form-control"
                 style={{ padding: '0.35rem 0.65rem', fontSize: 'var(--text-sm)', width: '180px' }}
                 autoFocus
               />
+              <select
+                value={newCuadrillaProyecto}
+                onChange={e => setNewCuadrillaProyecto(e.target.value)}
+                className="prog-form-control"
+                style={{ padding: '0.35rem 0.65rem', fontSize: 'var(--text-sm)', width: '190px' }}
+              >
+                <option value="Amazonas Original">Amazonas Original</option>
+                <option value="Amazonas Ampliación">Amazonas Ampliación</option>
+              </select>
               <button type="submit" className="btn-primary" style={{ fontSize: 'var(--text-sm)', padding: '0.4rem 0.75rem' }}>
                 Crear
               </button>
